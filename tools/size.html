@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>机身尺寸对照 · 经典手机</title>
+<style>
+:root{color:#192432;background:#f2f5f7;font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body{margin:auto;padding:24px clamp(14px,3.5vw,48px) 64px;max-width:1210px}
+a{color:#155589;text-underline-offset:4px}
+header,nav,.toolbar,.name,.reading,footer,.buttons{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid #d4dce4;margin-bottom:26px;padding-bottom:15px}
+header a{text-decoration:none}nav{gap:22px}
+header strong{letter-spacing:.08em}
+header strong:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:#c8313d;margin-right:10px}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.2;letter-spacing:-.05em;margin:0}
+h2{font-size:18px;margin:0}
+p{margin:6px 0;color:#536578}
+.toolbar{margin-bottom:17px}
+.toolbar div:first-child{max-width:705px}
+.buttons{display:flex;gap:2px;padding:4px;background:#e0e6ec;border-radius:20px}
+button,select{font:inherit;font-weight:550;color:inherit;cursor:pointer;background:none;border:0;padding:6px 16px}
+button{border-radius:20px}
+button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #16233316}
+button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid #0f639f;outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:white;border:1px solid #d5dfe8;border-radius:20px;overflow:hidden;min-width:0}
+.name{padding:12px 18px;gap:0}
+select{min-width:0;max-width:calc(100% - 60px);padding:4px 0;font-size:clamp(16px,1.7vw,20px);letter-spacing:-.03em;background:#fff}
+.name a{font-size:13px;font-weight:600}
+canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:pan-y;outline-offset:-3px;background:#f5f7f8}
+.reading{font-size:13px;padding:11px 19px;background:#172639;color:#e9eef3;gap:2px}
+output{font-size:15px;font-weight:650;color:#ffe5ad}
+.data{padding:16px 19px 21px}
+dl{margin:0}
+dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:4px;border-bottom:1px solid #eef1f4;padding:6px 0}
+dt{color:#475b6e}
+dd{margin:0;font-size:15px;font-weight:600}
+.source{font-size:13px;display:inline-block;margin-top:9px}
+.data p{font-size:13px;min-height:42px;margin:10px 0 0}
+footer{color:#586a7c;font-size:13px;margin-top:16px;align-items:start}
+footer p{max-width:73ch}
+table{border-collapse:collapse;font-size:14px;min-width:834px;width:100%;text-align:right}
+th,td{border-bottom:1px solid #e2e8ed;padding:10px 14px;white-space:nowrap}
+th{font-weight:600;background:#e6edf2}
+td:first-child,th:first-child{text-align:left}
+tr[data-active]{background:#edf7fd}
+details{margin-top:24px;background:#fff;overflow:hidden;border-radius:16px;border:1px solid #d7dfe6}
+summary{font-size:17px;font-weight:600;padding:15px 20px;cursor:pointer}
+summary small{margin-left:8px;color:#607083;font-weight:400}
+.scroll{max-width:100%;overflow:auto;padding-bottom:8px}
+td button{padding:2px 5px;color:#1b5985;font-size:13px}
+td button:hover{background:#d4e6f4}
+@media(max-width:800px){
+ body{padding-top:16px}
+ header{font-size:13px;margin-bottom:16px}
+ nav{gap:10px}
+ main{gap:9px}
+ .data,.reading,.name{padding:12px}
+ dt,dd{font-size:13px}
+ .reading{display:grid}
+}
+@media(max-width:685px){
+ main{grid-template-columns:1fr}
+ .reading{display:flex}
+ article{border-radius:14px}
+ .toolbar{margin-bottom:12px}
+ .data p{min-height:0}
+ .data{padding:14px}
+}
+</style>
+<header><strong>经典手机</strong><nav><a href="../#gallery">全部机型</a><a href="../docs/fit/recheck.html#w550i/36">材质与装配</a></nav></header>
+<div class="toolbar">
+<div><h1>机身尺寸对照</h1>
+<p>两台模型使用相同的毫米刻度。在整机图上轻点或移动，翻到背面可查看同一处。方向键每次移动 0.25 mm，按住 Shift 每次移动 1 mm。</p>
+</div>
+<div class="buttons" role="group" aria-label="查看方向">
+<button data-face="front" aria-pressed="true">正面</button>
+<button data-face="back" aria-pressed="false">背面</button>
+</div>
+</div>
+<main>
+<template id="sheet"><article>
+<div class="name"><select></select><a class="live">看 3D ↗</a></div>
+<canvas width="1040" height="946" tabindex="0" aria-label="厚度测量，轻点或用方向键移动，回车返回最厚点"></canvas>
+<div class="reading"><span>当前截面</span><output>读取中</output><button class="peak">查看最厚处</button></div>
+<div class="data">
+<dl>
+<div><dt>公开规格</dt><dd class="spec"></dd></div>
+<div><dt>模型主体</dt><dd class="core"></dd></div>
+<div><dt>含突出件</dt><dd class="outer"></dd></div>
+<div><dt>最厚截面</dt><dd class="maximum"></dd></div>
+</dl>
+<p class="detail"></p>
+<div class="source"></div>
+</div></article></template>
+</main>
+<footer>
+<p>尺寸按长 × 宽 × 厚列出，单位为毫米。拍摄姿态统一为合盖或装齐，横握机型将长边转到竖向。读数来自当前模型，不能视作出厂公差或屏幕上的实际大小。</p>
+<p>主体包括主要外壳和大面积护窗。整机外廓还包括按键、镜头、天线和织标。最厚截面取自间隔 0.25 mm 的网格，只计算同一位置的前后距离。孔口和曲面边缘可能存在采样误差。</p>
+</footer>
+<details><summary>20 款尺寸表 <small>展开后测量</small></summary>
+<div class="scroll">
+<table><thead><tr><th>机型</th><th>公开规格</th><th>模型主体</th><th>含突出件</th><th>最厚截面</th><th>比较位置</th></tr></thead><tbody></tbody></table>
+</div></details>
+<script type="module" src="./size-ui.js"></script>
+</html>

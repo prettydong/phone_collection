@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合拢时的侧缝</title><link rel="icon" href="data:,">
+<style>
+body{font:15px/1.6 system-ui,sans-serif;background:#edf0f3;color:#182232;max-width:1180px;margin:24px auto;padding:0 14px}
+h1{font-size:24px;margin:0}h2{font-size:16px}p{max-width:900px;margin:8px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+figure{margin:0;border-radius:12px;background:white;padding:12px;overflow:hidden}
+canvas{width:100%;height:auto;display:block}small{color:#496078}a{color:inherit}
+</style><body>
+<a href="../docs/fit/recheck.html">← 材质与装配</a>
+<h1>合拢时的侧缝</h1>
+<p>正交投影沿机身侧边观察。每毫米取 12 个像素。在横截面两端之间，粉红标出可透过机身看到背景的位置。亮银色的金属高光不会被计入。孔洞、插座及活动部件的必要间隙也可能透光。</p>
+<div class="grid"></div>
+<script type="module">
+import * as T from 'three'
+import {collection} from '../src/collection.js'
+import {createScene} from '../src/studio.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+const {renderer,scene}=createScene()
+const params=new URLSearchParams(location.search)
+const ids=params.get('ids')?.split(',')
+const scale=12, readings={}
+const W=new T.Vector3()
+const camera=new T.OrthographicCamera()
+camera.position.z=420
+camera.near=5
+camera.far=900
+for(const s of collection){
+  if(ids&&!ids.includes(s.id))continue
+  const lcd=makeLCD(s),phone=s.createPhone(lcd.map)
+  phone.paint(s.finishes[0])
+  const closed=['3310','w800i','k800i'].includes(s.id)?1:0
+  phone.slide(closed)
+  phone.focus?.('',1)
+  phone.tick?.(1)
+  lcd.draw({state:closed})
+  scene.add(phone.root)
+  const fig=document.createElement('figure')
+  const name=document.createElement('h2')
+  name.textContent=s.brand+' '+s.model
+  fig.appendChild(name)
+  const sheet=document.createElement('canvas')
+  const ctx=sheet.getContext('2d',{willReadFrequently:true})
+  const stats=readings[s.id]=[]
+  for(const [k,yaw] of [83,90,97].entries()){
+    phone.root.position.set(0,0,0)
+    phone.root.rotation.set(0,s.wide?0:T.MathUtils.degToRad(yaw),s.wide?Math.PI/2:0,'ZXY')
+    if(s.wide)phone.root.rotateX(T.MathUtils.degToRad(yaw))
+    phone.root.updateMatrixWorld(true)
+    const bounds=new T.Box3()
+    phone.root.traverseVisible(o=>{
+      if(!o.isMesh||!o.material.visible)return
+      const a=o.geometry.attributes.position
+      for(let i=0;i<a.count;i++)bounds.expandByPoint(W.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))
+    })
+    const size=bounds.getSize(new T.Vector3())
+    const w=Math.ceil(size.x*scale+12),h=Math.ceil(size.y*scale+12)
+    if(!k){sheet.width=(w+32)*3;sheet.height=h+84}
+    renderer.setSize(w,h)
+    phone.root.position.copy(bounds.getCenter(W)).negate()
+    camera.right=w/(2*scale);camera.left=-camera.right
+    camera.top=h/(2*scale);camera.bottom=-camera.top
+    camera.updateProjectionMatrix()
+    renderer.render(scene,camera)
+    const x0=Math.round((k+.5)*sheet.width/3-w/2)
+    ctx.fillStyle='#405164'
+    ctx.font='bold 38px system-ui'
+    ctx.textAlign='center'
+    ctx.fillText(yaw+'°',x0+w/2,56)
+    ctx.drawImage(renderer.domElement,x0,70)
+    const pixels=ctx.getImageData(x0,70,w,h),d=pixels.data
+    let total=0,rows=0,max=0,center=0,keyArea=0
+    for(let y=0;y<h;y++){
+      const a=x=>d[4*(y*w+x)+3]
+      let l=0,r=w-1
+      while(l<r&&a(l)<220)l++
+      while(l<r&&a(r)<220)r--
+      let run=0,any=false
+      for(let x=l+1;x<r;x++){
+        if(a(x)<32){
+          d.set([244,26,99,255],4*(y*w+x))
+          total++;any=true
+          max=Math.max(max,++run)
+          if(y>.12*h&&y<.88*h)center=Math.max(center,run)
+          if(y>.61*h&&y<.84*h)keyArea=Math.max(keyArea,run)
+        }else run=0
+      }
+      if(any)rows++
+    }
+    ctx.putImageData(pixels,x0,70)
+    stats.push({yaw,emptyPixels:total,rows,maxMM:+(max/scale).toFixed(3),midMM:+(center/scale).toFixed(3),keysMM:+(keyArea/scale).toFixed(3)})
+  }
+  fig.appendChild(sheet)
+  const info=document.createElement('small')
+  info.textContent='中段 76% 内最大透光宽度约 '+stats.map(d=>d.midMM).join(' / ')+' mm'
+  if(s.id==='v70')info.textContent='天线与圆窗外缘留白单独排除。下半键盘区域（总高 61%–84%）最大透光宽度约 '+stats.map(d=>d.keysMM).join(' / ')+' mm'
+  fig.appendChild(info)
+  fig.id=s.id
+  document.querySelector('.grid').appendChild(fig)
+  disposePhone(phone,lcd)
+}
+renderer.dispose()
+document.body.dataset.readings=JSON.stringify(readings)
+document.body.dataset.ready='yes'
+</script></body></html>

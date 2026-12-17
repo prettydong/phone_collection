@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>材料与配合 · 多角度检查</title><link rel="icon" href="data:,">
+<style>body{margin:0;background:white}canvas{display:block}</style>
+<body><script type="module">
+import * as T from 'three'
+import {collection} from '../src/collection.js'
+import {createScene} from '../src/studio.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+import {dimReflections} from '../src/key-lighting.js'
+import {references} from '../src/references.js'
+import {inspectConnector,setJointPose} from './connector-views.js'
+import {inspectOptics} from './optical-views.js'
+import {inspectSwitch} from './switch-views.js'
+import {inspectNavigation} from './navigation-views.js'
+import {inspectOutlet} from './outlet-views.js'
+import {inspectDial} from './dial-views.js'
+import {inspectAssembly} from './assembly-views.js'
+import {comparisonData,polarizers} from '../src/compare.js'
+import {inspectMark} from './mark-views.js'
+import {inspectWindowEdge} from './window-edge-views.js'
+import {inspectFinish} from './finish-views.js'
+import {setPanelPower} from '../src/polarizer.js'
+import {pairedDetail} from './paired-details.js'
+import {inspectLitTravel} from './press-light.js'
+import {closedState,measureCase} from './size-readings.js'
+import {inspectSize} from './size-view.js'
+import {motionA} from './motion-views-a.js'
+import {motionB} from './motion-views-b.js'
+import {motionC} from './motion-views-c.js'
+import {motionD} from './motion-views-d.js'
+
+// Render from the production meshes, using the same lighting and state
+// functions. Each panel is framed anew to include all visible components.
+const {scene,renderer}=createScene()
+renderer.debug.onShaderError=(gl,program,vert,frag)=>{
+  throw Error('Shader compilation failed '+gl.getProgramInfoLog(program)+' '+gl.getShaderInfoLog(vert)+' '+gl.getShaderInfoLog(frag))
+}
+const camera=new T.PerspectiveCamera(15,1,1,2500)
+const opt=new URLSearchParams(location.search)
+const variant=Number(opt.get('pass'))||1
+const paired=opt.get('pair')
+const receiverOnly=variant===17&&!paired
+const selected=opt.get('ids')?.split(',')
+const last=['adapter','navigation','top']
+const presets={
+  aura:['jack','navigation','adapter'], '903sh':['adapter','navigation','jack'],
+  '7280':['adapter','top','jack'], '5300':['navigation','top','keypad'],
+  ngage:['keypad','adapter','jack'], v3:['keypad','adapter','top'],
+  w550i:['navigation','adapter','top'], iphone:['navigation','top','jack'],
+  k800i:['jack','top','navigation'], a1200:['navigation','jack','top'],
+  v70:['navigation','adapter','keypad'], '5700':['navigation','top','adapter']
+}
+const W=416,H=456
+renderer.setSize(W*2,H*2)
+const D=T.MathUtils.degToRad
+for (const s of collection) {
+  if (selected&&!selected.includes(s.id)) continue
+  const lcd=makeLCD(s), phone=s.createPhone(lcd.map), root=phone.root
+  phone.paint(s.finishes[0])
+  scene.add(root)
+  const sheet=document.createElement('canvas')
+  sheet.id=s.id
+  sheet.width=3*W
+  const c=sheet.getContext('2d')
+  const rowOffset=paired?328:0
+  const pairedZoom=paired&&variant>=31&&variant<=34
+  sheet.height=receiverOnly?H:pairedZoom?H+rowOffset+654:2*H+rowOffset
+  c.fillStyle='white'
+  c.fillRect(0,0,sheet.width,sheet.height)
+  const title=(index,label)=>{
+    const x=(index%3)*W,y=Math.floor(index/3)*H+rowOffset
+    c.fillStyle='#ecf0f4'
+    c.fillRect(x,y,W-2,25)
+    c.fillStyle='#202932'
+    c.font='600 15px Arial, sans-serif'
+    c.fillText(label,x+10,y+18)
+  }
+  const reference=new Image()
+  if(!receiverOnly){
+    reference.src=paired?'/output/playwright/audit/p'+paired+'-'+s.id+'.jpg':'/docs/review/photo-'+s.id+'.jpg'
+    await reference.decode()
+  }
+  if (paired) {
+    const ratio=Math.min((H+rowOffset)/reference.height,3*W/reference.width)
+    c.drawImage(reference,(3*W-reference.width*ratio)/2,0,reference.width*ratio,reference.height*ratio)
+  } else if(!receiverOnly) {
+    title(0,s.brand+' '+s.model+'   /   实拍或产品图')
+    const ratio=Math.min((H-27)/reference.height,W/reference.width)
+    c.drawImage(reference,(W-reference.width*ratio)/2,26,reference.width*ratio,reference.height*ratio)
+  }
+  const view=(index, label, open, pose, detail, test)=>{
+    const x=index%3*W,y=Math.floor(index/3)*H+rowOffset
+    title(index,label)
+    root.position.set(0,0,0)
+    root.rotation.set(...pose.map(D),'ZXY')
+    phone.slide(open)
+    if(variant===25&&s.id==='k800i'){
+      phone.focus(index===3?'':'adapter',index===4?Math.LN2/14:2)
+    }else if(variant!==19)phone.focus?.(typeof detail==='string'?detail:'',1)
+    const inspect=detail?.inspection??detail
+    if(phone.adapter)phone.adapter.visible=inspect==='adapter'
+    const sampleScreen=variant===26&&index===3
+    lcd.draw(sampleScreen?comparisonData(s,a):{state:open,sample:!receiverOnly&&index===1,dial:s.states.find(o=>o.value===open)?.display==='dial'})
+    if(variant===26){
+      const c=new T.Color(polarizers[a.key]??0x22232b)
+      root.traverse(n=>n.material?.uniforms?.unpowered?.value.set(c.r,c.g,c.b,Number(sampleScreen&&a.key in polarizers)))
+    }
+    if(variant===30&&!setPanelPower(root,s.id,index===5))throw Error('No idle panel on '+s.id)
+    const lit=variant===29||variant===30?false:variant===28?s.id==='kg90':variant===24?false:variant===22?['kg90','8800','n95'].includes(s.id):
+      variant===8?index===4:test?index===5:s.light
+    const intensity=variant===35?(s.backlight===false?0:1):variant===14?(index-3)*.5:variant===18?(index===3?0:1):(lit?1:0)
+    for(const lamp of phone.navLights) lamp.emissiveIntensity=.88*intensity
+    phone.glow?.(intensity)
+    for(const b of phone.buttons.values()) if(b.material)b.material.emissiveIntensity=.72*intensity
+    if(test){
+      const {b}=test
+      // Match the end points of the actual spring animation, including
+      // the light guide under the pressed key. Keep the viewpoint fixed
+      // for the first two tiles so the travel is directly comparable.
+      b.key.position.z=index===4||(variant===35&&index===5)?-(b.depth??.135):0
+      if(b.material){
+        b.restColor??=b.material.color.clone()
+        b.material.color.copy(b.restColor).multiplyScalar(1+b.key.position.z*1.4)
+      }
+    }
+    // Membrane keyboards deform a shared mesh from the final key depth.
+    if(variant===37&&detail?.onPose)detail.onPose(phone,index-3)
+    if(variant===19)setJointPose(s.id,phone,index-3)
+    else phone.tick?.(2)
+    const preset=typeof detail==='object' ? detail : detail&&s.views[detail]
+    if(preset){
+      root.rotation.set(preset.pitch??0,preset.yaw??0,preset.roll??0,'ZXY')
+      if(variant===17||variant>=19){
+        const angles=new T.Euler(...pose.map(D),'ZXY')
+        root.quaternion.premultiply(new T.Quaternion().setFromEuler(angles))
+      }else if(variant===18){
+        root.rotateY(D(-4))
+      }else if(variant===14){
+        root.rotateX(D(-12))
+        root.rotateY(D(16))
+      }else if(variant===13){
+        // These are the three actual LCD inspection presets in viewer.js.
+        const angle=new T.Euler(D(index===4?56:index===5?-51:0),D(index===3?60:0),0)
+        root.quaternion.premultiply(new T.Quaternion().setFromEuler(angle))
+      }else{
+        if(!['top','jack','adapter'].includes(detail))root.rotateY(D(-17))
+        if(paired&&index===3)root.rotateY(D(16))
+      }
+      if(variant===8){
+        root.quaternion.premultiply(new T.Quaternion().setFromEuler(
+          new T.Euler(D(index===4?-46:12),D(index===3?47:index===4?21:-39),0,'YXZ')))
+      }
+      if(inspect==='adapter'&&phone.adapter){
+        phone.adapter.visible=true
+        phone.adapter.userData.seat(0)
+      }
+    }
+    root.updateMatrixWorld(true)
+    const v=new T.Vector3(),bounds=new T.Box3()
+    root.traverseVisible(o=>{
+      if(!o.isMesh||!o.material.visible)return
+      const p=o.geometry.attributes.position
+      for(let i=0;i<p.count;i++) bounds.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld))
+    })
+    const size=bounds.getSize(new T.Vector3())
+    const at=preset?new T.Vector3(preset.x||0,preset.y||0,preset.z||0).applyQuaternion(root.quaternion):bounds.getCenter(new T.Vector3())
+    root.position.copy(at).negate()
+    let vertical=preset?Math.max(preset.width*H/W,preset.height):Math.max(size.x*H/W,size.y)
+    if(test){
+      const close=new T.Box3().setFromObject(test.b.key,true)
+      if(close.isEmpty())throw Error('missing key '+s.id)
+      if(index!==4)test.point=close.getCenter(new T.Vector3())
+      root.position.copy(test.point).negate()
+      vertical=test.field
+    }
+    camera.aspect=W/H
+    camera.position.z=vertical*.531/Math.tan(D(camera.fov/2))+(preset?0:size.z*.34)
+    camera.near=Math.max(1,camera.position.z-size.length()-at.length())
+    camera.far=camera.position.z+size.length()+at.length()
+    camera.updateProjectionMatrix()
+    renderer.render(scene,camera)
+    c.fillStyle=(variant===18||variant===35)&&index===5&&s.backlight!==false?'#141922':'#f7f8fa'
+    c.fillRect(x,y+26,W-1,H-27)
+    c.drawImage(renderer.domElement,x,y+26,W-1,H-27)
+  }
+  const a=references[s.id][0], one=s.states[0].value
+  const half=s.id==='903sh'&&variant===2?1.25:s.id==='5700'?.69:s.id==='ngage'?.86:.52
+  const front=s.id==='a1200'?1:one
+  const side=variant===2?-1:1
+  if(paired&&variant===37){
+    if(![motionA,motionB,motionC,motionD].some(draw=>draw(s,phone,view))){
+      throw Error('Missing motion views for '+s.id)
+    }
+  }else if(paired&&variant===36){
+    const state=closedState(s.id)
+    phone.slide(state);phone.focus?.('',1);phone.tick?.(2);phone.glow?.(0)
+    for(const lamp of phone.navLights)lamp.emissiveIntensity=0
+    lcd.draw({state})
+    inspectSize(s,phone,scene,renderer,measureCase(s,phone),c,H+rowOffset)
+  }else if(paired&&variant===35){
+    inspectLitTravel(s,phone,view)
+  }else if(pairedZoom){
+    pairedDetail(c,reference,H+rowOffset,s,variant)
+  }else if(paired&&variant===30){
+    const preset=s.views.lcd
+    const tilt=[-13,37,-4]
+    for(const [i,pose] of [[0,0,0],tilt,tilt].entries()){
+      const label=['正面息屏','斜向息屏','同角度亮屏'][i]
+      view(3+i,s.model+'   /   '+label,preset.open??front,pose,preset)
+    }
+  }else if(paired&&variant===29){
+    inspectFinish(s,phone,view)
+  }else if(paired&&variant===28){
+    inspectWindowEdge(s,view)
+  }else if(paired&&variant===27){
+    inspectMark(s,view)
+  }else if(paired&&variant===26){
+    const lcdView=s.views.lcd
+    for(const [i,pose] of [[0,0,0],[0,0,0],[27,-39,4]].entries()){
+      const label=[a.key in polarizers?'原图息屏':'原图模式','本机默认','斜视和窗缘'][i]
+      view(3+i,s.model+'   /   '+label,lcdView.open??front,pose,lcdView)
+    }
+  }else if(paired&&variant===25){
+    inspectAssembly(s,view)
+  }else if(paired&&variant===24){
+    inspectDial(s,phone,view)
+  }else if(paired&&variant===23){
+    inspectOutlet(s,view)
+  }else if(paired&&variant===22){
+    inspectNavigation(s,view)
+  }else if(paired&&variant===21){
+    inspectSwitch(s,phone,view)
+  }else if(paired&&variant===20){
+    inspectOptics(s,phone,view)
+  }else if(paired&&variant===19){
+    inspectConnector(s,phone,view)
+  }else if(paired&&variant===18){
+    const detail=s.id==='7280'?'navigation':'keypad'
+    for(const [j,label] of ['室内 · 灭灯','室内 · 亮灯','低环境光 · 亮灯'].entries()){
+      const part=s.backlight===false?['lcd','keypad','navigation'][j]:detail
+      const preset=s.views[part]
+      const name=s.backlight===false?['主屏幕','拨号盘','主屏幕键'][j]:label
+      const reset=j===2&&s.backlight!==false?dimReflections(root):null
+      view(j+3,s.model+'   /   '+name,preset.open??front,[0,0,0],part)
+      reset?.()
+    }
+  }else if(variant===17){
+    // Earpiece locations measured from the LCD centre in the display
+    // plane. Keep the viewing pivot inside the receiver rather than at
+    // the middle of the phone, particularly on clamshells.
+    const upper={
+      5300:[0,32.79],aura:[0,62.7],7610:[0,36],v3:[0,40.5],
+      8800:[0,22],w800i:[0,23],n95:[0,34],bold:[0,29.97],
+      w550i:[0,27.04],7280:[-33,0],kg90:[0,26],'903sh':[0,35.39],
+      5700:[0,32.3],ngage:[50.29,13.86],iphone:[0,46.12],
+      t610:[0,26],v70:[0,48.4],3310:[0,27.55],k800i:[0,28.42],a1200:[0,33],
+    }
+    const lcd=s.views.lcd
+    const [u,v]=upper[s.id]
+    const local=new T.Vector3(u,v,.87).applyEuler(new T.Euler(-(lcd.pitch||0),0,0))
+    const spot={...lcd,x:(lcd.x||0)+local.x,y:(lcd.y||0)+local.y,z:(lcd.z||0)+local.z}
+    if(s.id==='a1200')Object.assign(spot,{open:0,x:0,y:-15.11,z:10.58})
+    for(const [j,[label,pose,span]] of [
+      ['听筒与边框',[0,0,0],48],['从顶端观察',[37,25,-9],33],
+      ['孔位与包边',[-28,-27,7],25]
+    ].entries()){
+      const displaySpan=['bold','7610','v3','n95'].includes(s.id)&&j>0?span*1.29:span
+      view(j+(receiverOnly?0:3),s.model+'   /   '+label,spot.open??one,pose,{...spot,width:displaySpan,height:displaySpan})
+    }
+  }else if(paired&&(variant===15||variant===16)){
+    // Reproduce the in-app reveal precisely at three different cut lines.
+    // Both halves originate from the same captured comparison. No per-side
+    // recentering, distortion or brightness adjustment is applied.
+    if(reference.width!==1028||reference.height!==665)throw Error('Unexpected comparison dimensions')
+    const sc=Math.min((H-28)/622,(W-2)/507)
+    const w=507*sc,h=622*sc
+    for(const [i,label] of ['左图为实拍','上方为实拍','下方为实拍'].entries()){
+      const x=i*W+(W-w)/2,y=rowOffset+H+26
+      title(i+3,s.model+'   /   '+label)
+      c.drawImage(reference,521,43,507,622,x,y,w,h)
+      const horizontal=i>0
+      const fraction=i===0?.5:i===1?(s.wide?.412:.29):(s.wide?.607:.734)
+      c.save()
+      c.beginPath()
+      if(!horizontal)c.rect(x,y,w*fraction,h)
+      if(i===1)c.rect(x,y,w,h*fraction)
+      if(i===2)c.rect(x,y+h*fraction,w,h*(1-fraction))
+      c.clip()
+      c.drawImage(reference,0,43,507,622,x,y,w,h)
+      c.restore()
+      c.fillStyle='#1468a9'
+      if(horizontal){
+        c.fillRect(x-7,y+h*fraction-1,10,2)
+        c.fillRect(x+w-3,y+h*fraction-1,10,2)
+      }else{
+        c.fillRect(x+w*fraction-1,y,2,9)
+        c.fillRect(x+w*fraction-1,y+h-9,2,9)
+      }
+    }
+  }else if(paired&&variant===14){
+    // Inspect mid-fade as well. A dark legend may blend with a silver
+    // keycap before the backlight reaches its full operating level.
+    const colour={w800i:1,k800i:2,'7610':2,'903sh':2,kg90:2,'3310':1,bold:2,aura:2}
+    const finish=s.finishes[colour[s.id]||0]
+    phone.paint(finish)
+    const preferred=s.id==='7280'||s.id==='kg90'?'navigation':'keypad'
+    for(const [i,name] of ['关闭','点亮一半','全亮'].entries()){
+      const detail=s.backlight===false?['lcd','keypad','navigation'][i]:preferred
+      const label=s.backlight===false?['主屏幕','拨号盘','主屏幕键'][i]:'键灯 · '+name
+      view(3+i,finish.name+'   /   '+label,s.views[detail].open??front,[0,0,0],detail)
+    }
+  }else if(paired&&variant===13){
+    const open=s.views.lcd.open??one
+    for(const [i,angle] of ['侧视 60°','俯视 56°','仰视 51°'].entries()){
+      view(3+i,s.model+'   /   '+angle,open,[0,0,0],'lcd')
+    }
+  }else if(paired&&(variant===11||variant===12)){
+    // Apply all finishes in sequence on a single production model, as
+    // in the viewer. Any cloned material stuck in the previous finish
+    // is much easier to spot when the camera position does not change.
+    const back=variant===12
+    const shut=['3310','w800i','k800i'].includes(s.id)?1:0
+    const pose=back?[9,-149,s.wide?-3:4]:[-13,31,s.wide?-5:6]
+    for(const [i,finish] of s.finishes.entries()){
+      phone.paint(finish)
+      view(i+3,s.model+'   /   '+finish.name,back?shut:front,pose)
+    }
+  }else if(paired&&variant===10){
+    const keyId={iphone:'home',a1200:'play','7280':'dial-enter',bold:'key:G'}[s.id]||'key:5'
+    const b=phone.buttons.get(keyId)||phone.buttons.get('play')||[...phone.buttons.values()][0]
+    const name=[...phone.buttons].find(([id,control])=>control===b)?.[0]
+    if(!b||!name||Math.abs(b.key.position.z)>.001)throw Error('check button rig '+s.id)
+    const caption=({home:'Home',play:'主控键','dial-enter':'确认键'}[name]||name.replace('key:',''))+'  /  '
+    const test={b,field:{bold:16.5,iphone:26,'7280':24,ngage:22,'7610':29,aura:30,w550i:21}[s.id]||24}
+    const pose=[-42,20,4]
+    const press=(i,label,angle)=>view(i,caption+label,front,angle,null,test)
+    press(3,'原位',pose)
+    press(4,'按下 '+(b.depth??.135).toFixed(3)+' mm',pose)
+    press(5,'释放 · 反侧',[23,-47,-5])
+  }else if(paired&&variant===9){
+    // On the assembled phone, sight along the normal working seam first.
+    // The last frame shows moving parts on a different part of the stroke.
+    const shut=['3310','w800i','k800i'].includes(s.id)?1:0
+    const motion={'903sh':1.44,'5700':.26,ngage:.73,3310:.81,n95:-.62,
+      5300:.23,8800:.29,7280:.37,aura:.21,w550i:.28,v3:.33,v70:.16,kg90:.18,
+      a1200:.23,w800i:0,k800i:0}
+    const edge=motion[s.id]??shut
+    const horizontal=s.wide?78:4
+    view(3,'组装 · 背壳',shut,[13,-164,-4])
+    view(4,'组装 · 侧缝',shut,[-9,83,horizontal])
+    view(5,motion[s.id]===undefined?'反侧 · 端面':'活动位置 · 反侧',edge,[-29,-63,-horizontal])
+  }else if(paired){
+    const labels={lcd:'屏幕',keypad:'键盘',navigation:'导航区'}
+    const parts=variant===6?['top','jack','adapter']:variant===8?['lcd','keypad','top']:['lcd','keypad','navigation']
+    for(const [j,key] of parts.entries()){
+      const p=s.views[key]
+      view(3+j,s.model+'   /   '+(p.label||labels[key]||key),p.open??one,[0,0,0],key)
+    }
+  }else{
+  view(1,'对照姿态',a.open,a.rotation)
+  view(2,'斜视 · 外壳与按键',front,variant===3?[22,29,-9]:[-18,side*37,-8])
+  const state=variant===3?(s.id==='ngage'?.86:s.id==='5700'?.29:.27):half
+  view(3,'侧视 · '+(['bold','iphone','t610','7610'].includes(s.id)?'层叠':'中间行程'),state,[variant===3?-16:-6,side*(variant===1?67:78),s.wide?67:5])
+  view(4,variant===2?'侧边 · 第二姿态':'背部 · 另一面',s.id==='3310'?1:s.id==='n95'&&variant===3?-1:0,variant===2?[-8,62,0]:[11,180-side*31,5])
+  const macro=(presets[s.id]||last)[(variant-1)%3], detail=s.views[macro]
+  view(5,'部件 · '+(detail.label||macro),detail.open??one,[0,0,0],macro)
+  }
+  document.body.appendChild(sheet)
+  disposePhone(phone,lcd)
+}
+renderer.dispose()
+document.body.dataset.ready='yes'
+</script></body></html>

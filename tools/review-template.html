@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经典手机 · 逐机复核</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf0f3;color:#191d24;font:15px/1.59 "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1430px;margin:auto;padding:clamp(16px,3vw,44px)}
+header,nav,.heading,.foot,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:17px;border-bottom:1px solid #cdd2d9}
+header strong{font-size:17px;letter-spacing:-.03em}
+button,select,.launch{color:inherit;background:white;border:0;border-radius:24px;font:inherit;cursor:pointer;padding:9px 17px}
+button:disabled{opacity:.36}
+button:hover,select:hover{box-shadow:0 3px 15px #18213118}
+select{max-width:250px}
+.heading{padding:22px 0}
+h1{margin:0;letter-spacing:-.04em;font-size:clamp(24px,2.5vw,36px);line-height:1.14}
+#index{color:#737986;letter-spacing:.07em;font:500 15px ui-monospace,monospace;white-space:nowrap}
+.launch{color:white;background:#1d222a;text-decoration:none;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+figure{margin:0;overflow:hidden;background:#fff;border-radius:18px}
+figcaption{text-align:center;font-weight:600;line-height:42px;border-bottom:1px solid #f4f4f4;position:relative}
+figcaption button{font-size:12px;position:absolute;right:10px;background:#e9edf2;top:7px;padding:0 12px;line-height:28px}
+img{width:100%;height:clamp(280px,53vh,610px);display:block;object-fit:contain;cursor:zoom-in}
+.foot,footer{font-size:13px;color:#606879}
+.foot{margin:11px 0 22px;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:3px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+h2{font-size:16px;margin:0 0 4px}
+p{margin:0;max-width:52em}
+footer{border-top:1px solid #cdd2d9;margin-top:21px;padding-top:14px}
+dialog{border:0;border-radius:16px;padding:0;background:white}
+dialog img{height:89vh;max-width:94vw;cursor:zoom-out}
+dialog::backdrop{background:#080c15ad}
+@media(max-width:790px){
+ header{flex-wrap:wrap}nav{width:100%;gap:5px}
+ button,select,.launch{font-size:13px;padding:9px 11px}select{flex:1;min-width:0}
+ .heading{align-items:start;gap:6px}.heading .row{display:block}.grid{gap:6px}
+ figure{border-radius:10px}figcaption{font-size:12px;line-height:31px}img{height:clamp(160px,31vw,255px)}
+ figcaption button{position:static;margin-left:5px;line-height:20px;padding:0 5px;font-size:10px}
+ .notes{grid-template-columns:1fr;gap:16px}.foot,footer{font-size:12px}
+}
+@media(max-width:425px){main{padding:12px 9px} figcaption button{padding-inline:3px;margin-left:3px} .grid{gap:4px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>经典手机　/　逐机复核</strong><nav>
+<button id="prev">← 上一台</button><select id="models" aria-label="选择机型"></select><button id="next">下一台 →</button>
+</nav></header>
+<section class="heading"><div class="row"><span id="index"></span><h1></h1></div><a class="launch" id="live">查看 3D 对比 ↗</a></section>
+<div class="grid">
+<figure><figcaption id="original">参考照片</figcaption><img id="photo" alt="参考图"></figure>
+<figure><figcaption><span id="baseline">上轮</span><button id="history">看初版</button></figcaption><img id="before" alt="上轮渲染"></figure>
+<figure><figcaption>本轮<button id="power" hidden>息屏</button></figcaption><img id="after" alt="本轮渲染"></figure>
+</div>
+<div class="foot"><span><a id="source" target="_blank" rel="noopener"></a>　<a id="license" target="_blank" rel="noopener"></a></span><a id="label-shot" hidden>对照 NOKIA 织标 ↗</a><a id="fit">材质与装配复核 ↗</a><span id="pixels"></span></div>
+<div class="notes">
+<section><h2>造型与按键</h2><p id="body"></p></section>
+<section><h2>屏幕与工艺</h2><p id="screen"></p></section>
+</div>
+<footer>点击图片可放大，按左右方向键换机。中栏可依次查看上轮、初版、首轮和复审版，右栏为本轮渲染。部分机型按照片重新取景。不同批次的配色、运营商印字、语言和屏幕状态会有差异。透视、照明与光学响应按目视校准，不能据此换算尺寸精度或还原百分比。</footer>
+</main>
+<dialog aria-label="图片放大"><img alt=""></dialog>
+<script>
+const items=/* reviews */
+const get=id=>document.getElementById(id)
+const models=get('models'), modal=document.querySelector('dialog')
+const versions=[['上轮','previous'],['初版','before'],['首轮','first'],['复审','neon']]
+let pos=0, revision=0
+function renderHistory(){
+  const [label,key]=versions[revision]
+  get('baseline').textContent=label
+  get('history').textContent='看'+versions[(revision+1)%versions.length][0]
+  get('before').src=items[pos][key]
+  get('before').alt=get('baseline').textContent+'渲染'
+}
+get('history').onclick=()=>{revision=(revision+1)%versions.length;renderHistory()}
+items.forEach(({model,id},i)=>models.add(new Option(String(i+1).padStart(2,'0')+'　'+model,id)))
+function render(){
+  pos=Math.max(0,items.findIndex(x=>x.id===location.hash.slice(1)))
+  const d=items[pos], c=d.credit
+  models.value=d.id
+  get('index').textContent=String(pos+1).padStart(2,'0')+' / '+items.length
+  document.querySelector('h1').textContent=d.model
+  get('original').textContent=c.product?'原机产品图':'真机实拍'
+  for(const id of ['photo','after']) get(id).src=d[id]
+  renderHistory()
+  for(const id of ['screen','body'])get(id).textContent=d[id]
+  get('power').hidden=!d.off
+  get('power').textContent='息屏'
+  get('pixels').textContent='主屏　'+d.resolution+' 像素'
+  get('source').textContent=c.author+(c.product?'':' · Wikimedia Commons')
+  get('source').href=c.page
+  get('license').textContent=c.license||''
+  get('license').href=c.licenseUrl||c.page
+  get('live').href=(location.protocol==='file:'?'../dist/index.html':'../')+'?phone='+d.id+'#compare'
+  get('label-shot').hidden=d.id!=='7280'
+  get('fit').href='fit/recheck.html#'+d.id
+  get('label-shot').href=get('live').href+'-tag'
+}
+const step=n=>location.hash=items[(pos+n+items.length)%items.length].id
+models.onchange=()=>location.hash=models.value
+get('prev').onclick=()=>step(-1)
+get('next').onclick=()=>step(1)
+get('power').onclick=()=>{
+  const off=get('power').textContent==='息屏'
+  get('after').src=off?items[pos].off:items[pos].after
+  get('power').textContent=off?'亮屏':'息屏'
+}
+for(const img of document.querySelectorAll('figure img')){
+  img.tabIndex=0
+  img.onclick=()=>{modal.firstChild.src=img.src;modal.showModal()}
+  img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+}
+modal.onclick=()=>modal.close()
+window.onkeydown=e=>{
+  if(e.target===models||modal.open||e.metaKey||e.altKey||e.ctrlKey)return
+  if(e.key==='ArrowLeft')step(-1)
+  if(e.key==='ArrowRight')step(1)
+}
+window.onhashchange=render
+render()
+</script>
+</body>
+</html>

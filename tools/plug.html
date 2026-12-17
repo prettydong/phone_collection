@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nokia 5300 · AD-50 插合剖面</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{max-width:1000px;margin:3vh auto;padding:16px;color:#1f2831;background:#eff1f4;font:15px/1.6 system-ui,sans-serif}
+nav,.line,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav a{color:inherit;text-underline-offset:3px}
+h1{font-size:clamp(21px,4vw,32px);margin:18px 0 6px;letter-spacing:-.03em}
+p,small{color:#546474;font-size:14px;margin:4px 0 14px}
+article{border-radius:18px;padding:18px;background:#fff;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit;border:0;border-radius:22px;padding:7px 16px;background:#e9edf1}
+button:first-of-type{color:white;background:#1a2938}
+svg{display:block;width:100%;overflow:hidden;height:auto;touch-action:pan-y}
+#full{cursor:ew-resize;border-radius:12px;overflow:hidden;background:#f1f4f7;margin:14px auto 10px}
+svg text{font-family:inherit;fill:#455466;font-weight:550;font-size:15px}
+input{flex:1;min-width:80px;accent-color:#d92d41;cursor:pointer}
+output{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+#rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 14px}
+section{background:#f0f3f6;border-radius:12px;padding:12px;min-width:0;overflow:hidden}
+section b{font-weight:650}
+section small{display:block;margin:2px 0;font-size:12px}
+section output{font-size:13px}
+#report{font-size:14px;color:#384759}
+@media(max-width:635px){
+  body{margin:0 auto}article{padding:12px}nav,p,small{font-size:13px}
+  #rows{grid-template-columns:1fr}section{display:grid;grid-template-columns:1fr 1.2fr;align-items:center}
+  section svg{grid-column:2;grid-row:1/4}button{padding:6px 10px;font-size:13px}
+  #full text{font-size:21px}
+}
+</style>
+<nav><a href="../?phone=5300#adapter">← 返回 3D 转接头</a><a href="inspection.html?id=5300">查看机身测量值 ↗</a></nav>
+<h1>AD-50 插合剖面</h1>
+<p>拖动滑块，观察 2.5 毫米插头进入 5300 的耳机座。三枚金色弹片实际分布在孔壁的不同方位，图中把各自的径向剖面展开到同一侧。</p>
+<article>
+<div class="line"><output id="distance"></output><div class="controls"><button id="play">演示行程</button><button id="out">拔出</button><button id="in">插到底</button></div></div>
+<svg id="full" viewBox="0 0 900 220" aria-label="金属插头、绝缘圈与弹片的位置"></svg>
+<div class="controls"><span>拔出</span><input type="range" id="motion" min="0" max="19" step=".01" value="19" aria-label="插入行程"><span>插到底</span></div>
+<div id="rows"></div>
+<div id="report" aria-live="polite"></div>
+</article>
+<p>剖面取自当前的 Three.js 网格和插入动作。插头沿轴平移，孔内弹片径向让位。局部图放大了弹片接触区。此页只检查几何配合，未模拟金属形变应力、接触电阻或制造公差。</p>
+<script type="module">
+import * as T from 'three'
+import {handset} from '../src/handsets/5300.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+import {checkAD50} from './check-ad50.js'
+const q=id=>document.getElementById(id),slider=q('motion'),full=q('full')
+const test=checkAD50(),lcd=makeLCD(handset),phone=handset.createPhone(lcd.map)
+phone.slide(0)
+const adapter=phone.adapter,jack=adapter.parent
+const socket=jack.getObjectByName('Headset retaining lip').parent
+const metal=adapter.getObjectByName('AD-50 shaft')
+const bands=adapter.getObjectsByProperty('name','AD-50 insulator')
+const shoulder=adapter.getObjectByName('Plug shoulder')
+const bore=socket.getObjectByName('Socket bore')
+const socketR=bore.geometry.parameters.radiusTop
+adapter.visible=true
+adapter.userData.seat(0)
+phone.root.updateMatrixWorld(true)
+const inverse=socket.matrixWorld.clone().invert()
+const local=part=>new T.Matrix4().multiplyMatrices(inverse,part.matrixWorld)
+function profile(part){
+ const input=part.geometry.parameters
+ const z=new T.Vector3().setFromMatrixPosition(local(part)).z
+ return {left:z-input.height/2,right:z+input.height/2,r:input.radiusTop*Math.cos(Math.PI/input.radialSegments)}
+}
+const shaft=profile(metal),shoulderProfile=profile(shoulder),insulators=bands.map(profile)
+const neck=adapter.getObjectByName('AD-50 moulded neck')
+const neckContour=neck.geometry.parameters.points.map(({x,y})=>({z:y+local(neck).elements[14],r:x}))
+const neckSection=[...neckContour,...neckContour.map(({z,r})=>({z,r:-r})).reverse()]
+const data=test.contacts.map((row,i)=>{
+ const title=['套筒','中环','尖端'][i],part=socket.getObjectByName('5300 '+row.name+' spring')
+ const dir=new T.Vector3(1,0,0).transformDirection(part.parent.matrixWorld).transformDirection(inverse)
+ dir.setZ(0).normalize()
+ const tangent=new T.Vector3(-dir.y,dir.x,0)
+ const mesh=part.geometry,attr=mesh.attributes.position,indices=mesh.index.array
+ const vertices=Array.from({length:attr.count},(_,j)=>new T.Vector3().fromBufferAttribute(attr,j).applyMatrix4(local(part)))
+ // The finger is convex. Intersect every triangle edge with its radial
+ // plane. Sort around the arithmetic centre to trace the actual profile.
+ const polygon=[]
+ for(let j=0;j<indices.length;j++){
+   const a=vertices[indices[j]],b=vertices[indices[j%3===2?j-2:j+1]]
+   const u=a.dot(tangent),v=b.dot(tangent)
+   if(u*v>0||Math.abs(u-v)<1e-10)continue
+   const point=a.clone().lerp(b,u/(u-v))
+   const x=point.z,y=point.dot(dir)
+   if(!polygon.some(e=>Math.hypot(x-e.x,y-e.y)<1e-6))polygon.push({x,y})
+ }
+ const cx=polygon.reduce((n,p)=>n+p.x,0)/polygon.length
+ const cy=polygon.reduce((n,p)=>n+p.y,0)/polygon.length
+ polygon.sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx))
+ const near=polygon.reduce((a,b)=>b.y<a.y?b:a)
+ const block=document.createElement('section')
+ block.innerHTML='<b>'+title+'</b><small>孔深 '+(-row.z).toFixed(3)+' mm</small><svg viewBox="0 0 244 108" aria-label="'+title+'局部接触"></svg><output></output>'
+ q('rows').append(block)
+ return {part,title,polygon,near,initial:part.position.x,tilt:part.parent.rotation.y,block,depth:row.z}
+})
+const rect=(x,y,w,h,fill,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" rx="'+r+'"/>'
+const words=(x,y,label)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle">'+label+'</text>'
+const gradient=key=>'<defs><linearGradient id="metal'+key+'" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#68798c"/><stop offset=".17" stop-color="#eef3f8"/><stop offset=".36" stop-color="#a7b3bf"/><stop offset=".8" stop-color="#566777"/><stop offset="1" stop-color="#a4b2c2"/></linearGradient></defs>'
+function show(distance){
+ const away=19-distance
+ slider.value=distance
+ adapter.userData.seat(away)
+ q('distance').textContent='距完全插入还差 '+away.toFixed(2)+' mm'
+ function drawPlug(X,Y,k,tag){
+   const band=(p,fill)=>rect(X(p.left+away),Y(p.r),(p.right-p.left)*k,2*p.r*k,fill,.022*k)
+   return gradient(tag)+band(shaft,'url(#metal'+tag+')')+insulators.map(p=>band(p,'#25272d')).join('')+
+      band(shoulderProfile,'url(#metal'+tag+')')+'<polygon fill="#c7cfd7" points="'+neckSection.map(p=>X(p.z+away)+','+Y(p.r)).join(' ')+'"/>'
+ }
+ const X=x=>36+(x+11.98)*24,Y=y=>115-y*24
+ const finger=(part,X,Y,k,shift)=>'<polygon fill="#edb349" stroke="#975912" stroke-width="'+Math.min(k*.006,1.1)+'" points="'+part.polygon.map(p=>X(p.x-shift*Math.sin(part.tilt))+','+Y(p.y+shift*Math.cos(part.tilt))).join(' ')+'"/>'
+ let html=rect(X(-11.5),Y(2),11.5*24,96,'#344557',5)+rect(X(-11.5),Y(socketR),11.5*24,2*socketR*24,'#101922',2)
+ html+=drawPlug(X,Y,24,'all')
+ html+=words(X(-6),193,'2.5 mm 耳机座')+words(X(away+1.63),193,'AD-50 插头')
+ for(const [i,part] of data.entries()){
+   const shift=part.part.position.x-part.initial
+   const x=part.near.x-shift*Math.sin(part.tilt),y=part.near.y+shift*Math.cos(part.tilt)
+   html+=finger(part,X,Y,24,shift)
+   html+=words(X(part.depth+.39),36,part.title)
+   html+='<path d="M'+X(part.depth+.39)+' 44v26" stroke="#8090a3" stroke-dasharray="3 2"/>'
+   const k=246,A=t=>90+(t-part.depth)*k,B=t=>66-(t-shaft.r)*k
+   let detail=rect(0,0,244,108,'#2b3c4c',6)+rect(0,B(socketR),244,94,'#142332')
+   detail+=drawPlug(A,B,k,i)+finger(part,A,B,k,shift)
+   const present=x>=shaft.left+away&&x<=shaft.right+away
+   const ring=insulators.find(r=>x>=r.left+away&&x<=r.right+away)
+   const gap=y-(ring||shaft).r
+   const state=!present?'尚未到达':ring?'避开绝缘圈':Math.abs(gap)<1e-5?'贴合金属轴':'弹片让位'
+   part.block.querySelector('svg').innerHTML=detail
+   const read=part.block.querySelector('output')
+   read.textContent=state+(present?' · '+Math.max(0,gap).toFixed(3)+' mm':'')
+ }
+ full.innerHTML=html
+}
+let frame
+const stop=()=>{cancelAnimationFrame(frame);frame=null;q('play').textContent='演示行程'}
+slider.oninput=()=>{stop();show(+slider.value)}
+q('in').onclick=()=>{stop();show(19)}
+q('out').onclick=()=>{stop();show(0)}
+q('play').onclick=()=>{
+ if(frame!=null){stop();return}
+ const from=+slider.value===19?0:+slider.value
+ const t0=performance.now()
+ q('play').textContent='暂停'
+ function tick(time){
+   const x=Math.min(19,from+(time-t0)/550)
+   show(x)
+   if(x<19)frame=requestAnimationFrame(tick)
+   else stop()
+ }
+ frame=requestAnimationFrame(tick)
+}
+full.onpointerdown=e=>{full.setPointerCapture(e.pointerId);seek(e)}
+full.onpointermove=e=>{if(full.hasPointerCapture(e.pointerId))seek(e)}
+function seek(e){
+ stop()
+ const r=full.getBoundingClientRect()
+ const x=(e.clientX-r.left)*900/r.width
+ show(T.MathUtils.clamp(19-((x-36)/24-11.98-shaft.left),0,19))
+}
+q('report').textContent='已检查 '+test.samples+' 个位置。插到底时三枚弹片均接触金属。插入过程中与绝缘圈之间的最小抽样余量约 '+Math.min(...test.contacts.map(c=>c.insulatorLowerBound)).toFixed(4)+' mm。'
+show(19)
+document.body.dataset.ready='yes'
+addEventListener('pagehide',e=>{stop();if(!e.persisted)disposePhone(phone,lcd)})
+</script></html>

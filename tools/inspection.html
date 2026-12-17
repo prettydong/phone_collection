@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机身零件实测 · Three.js 模型</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#f2f3f5;color:#18222c;max-width:1060px;margin:2vh auto;padding:1rem;font:15px/1.6 system-ui,sans-serif}
+pre{background:white;border-radius:14px;padding:1.25rem;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace}
+a{color:inherit;text-underline-offset:3px}h1{margin:18px 0 6px;font-size:30px;letter-spacing:-.04em}h2{font-size:19px;margin:0}
+nav,header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+select{max-width:100%;border:1px solid #ccd2d8;border-radius:10px;background:white;font:inherit;padding:7px 12px}
+p{max-width:760px;color:#526171;margin:4px 0 20px}
+article{background:white;border-radius:16px;padding:clamp(14px,2vw,25px);margin:0 auto 16px}
+header a{font-size:14px;color:#485768}table{border-collapse:collapse;width:100%;margin-top:15px}
+td,th{border-top:1px solid #e4e7eb;padding:9px;text-align:right;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left}td:not(:first-child){white-space:nowrap}
+th{background:#eff2f5;font-weight:500;font-size:13px}
+.strip{height:5px;border-radius:5px;background:#e2e7ec;margin-top:5px}.strip span{display:block;background:#466581;border-radius:5px;height:100%}
+small{display:block;color:#536472;margin:10px 0 0}h3{margin:22px 0 1px;font-size:16px}
+summary{cursor:pointer;font-size:14px}
+@media(max-width:540px){body{font-size:14px}td,th{padding:7px 4px}select{width:100%}.measure th{white-space:nowrap}}
+</style>
+<body>
+<nav><a id="return" href="../docs/fit/recheck.html">← 材质与装配</a><select aria-label="选择机型"><option value="">全部机型</option></select></nav>
+<h1>网格间隙抽检</h1>
+<p>由当前项目的零件顶点和变换矩阵计算。距离单位为毫米。取样数、角度、重叠计数等另列。每项仅覆盖注明的零件和方向，不能推断整机公差。</p>
+<main></main>
+<details><summary>查看原始测量值</summary><pre>正在读取模型…</pre></details>
+<script type="module">
+import {collection} from '../src/collection.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+import {showReadings} from './readings.js'
+import {measureLens} from './check-lens-gap.js'
+const tests=import.meta.glob('./probe-*.js')
+const assignments={a:['aura','5300','7280','5700','ngage'],b:['8800','903sh','n95','kg90','a1200'],c:['w800i','w550i','k800i','t610','7610'],d:['3310','v3','v70','bold','iphone']}
+const pick=new URLSearchParams(location.search)
+const menu=document.querySelector('select')
+for(const s of collection)menu.add(new Option(s.brand+' '+s.model,s.id))
+if(pick.has('id')){
+  menu.value=pick.get('id')
+  document.querySelector('#return').hash=menu.value
+}
+menu.onchange=()=>location.search=menu.value?'?id='+menu.value:''
+const output=document.querySelector('pre')
+const readings={}
+for(const [path,load] of Object.entries(tests)){
+  const group=path.match(/probe-(.)\.js/)[1]
+  if(pick.has('group')&&pick.get('group')!==group)continue
+  const run=(await load())['inspect'+group.toUpperCase()]
+  for(const spec of collection){
+    if(!assignments[group].includes(spec.id))continue
+    if(pick.has('id')&&spec.id!==pick.get('id'))continue
+    const lcd=makeLCD(spec)
+    const phone=spec.createPhone(lcd.map)
+    phone.paint(spec.finishes[0])
+    try{
+      const numbers=await run(spec,phone)
+      if(!numbers||!Object.keys(numbers).length)throw Error('Missing measurement for '+spec.id)
+      const gap=measureLens(spec.id,phone)
+      if(gap)numbers.optics=gap
+      readings[spec.id]=numbers
+      showReadings(spec,numbers)
+    } finally{
+      disposePhone(phone,lcd)
+    }
+  }
+}
+output.textContent=JSON.stringify(readings,null,2)
+document.body.dataset.ready='yes'
+</script>
+</body>
+</html>

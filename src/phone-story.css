@@ -1,0 +1,194 @@
+#phone-story {
+  --story-width: clamp(248px, 25vw, 338px);
+  --hairline: 1px solid #17213921;
+  --secondary: #555d6a;
+  position: fixed;
+  right: var(--margin);
+  top: 49%;
+  translate: 0 -50%;
+  color: var(--ink);
+}
+body[data-detail] #phone-story { display: none }
+#story-body {
+  width: var(--story-width);
+  max-height: calc(100dvh - max(190px, 28dvh));
+  display: flex;
+  flex-direction: column;
+  padding: 3px 1px;
+  font-size: clamp(12px, .98vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.story-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.story-scroll[data-scrolled] { mask-image: linear-gradient(transparent, #000 14px) }
+.story-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 26px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.story-meta::before { content: ''; width: 25px; height: 3px; background: var(--red) }
+.story-meta time { font-size: 16px; font-weight: 650; color: var(--ink); letter-spacing: .035em }
+#story-shape { border-left: 1px solid #1a263330; padding-left: 12px; line-height: 1 }
+#story-heading {
+  font-size: clamp(20px, 1.84vw, 27px);
+  margin: 15px 0 10px;
+  line-height: 1.3;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+#story-history {
+  font-size: clamp(14px, 1.07vw, 16px);
+  line-height: 1.8;
+  color: #3d4551;
+  margin: 0 0 19px;
+  text-wrap: pretty;
+}
+.story-specs {
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 11px 6px;
+  font-size: inherit;
+  padding: 12px 0 14px;
+  border-block: var(--hairline);
+}
+.story-specs dt { color: var(--secondary); font-weight: 400 }
+.story-specs dd { text-align: right; line-height: 1.4; color: #232933; font-weight: 550 }
+#story-price {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.25em;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+#story-price:hover { text-decoration: underline; text-underline-offset: 3px }
+#story-market {
+  display: block;
+  margin-top: 2px;
+  font-size: .92em;
+  font-weight: 400;
+  color: var(--secondary);
+}
+#story-price svg, .story-hardware summary svg:last-child {
+  width: 14px; height: 14px;
+  fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round;
+}
+#story-price svg { color: var(--red) }
+.story-review {
+  padding: 14px 0 16px;
+  border-bottom: var(--hairline);
+}
+.story-metrics {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  color: var(--secondary);
+}
+.story-metrics > div + div { border-left: var(--hairline); padding-left: 14px }
+.story-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 4px 0;
+  color: var(--ink);
+  line-height: 1.16;
+}
+.story-value svg { width: 17px; height: 17px; fill: var(--red); align-self: center }
+.story-value strong { font-size: clamp(19px, 1.55vw, 23px); letter-spacing: -.035em; white-space: nowrap }
+.story-metrics small { font-size: .91em; color: var(--secondary) }
+.story-bars {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 16px;
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .95em;
+}
+.story-bars li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 5px }
+.story-bars span { color: var(--secondary) }
+.story-bars .bar { grid-column: 1 / -1; grid-row: 2; height: 3px; border-radius: 99px; background: #18213216 }
+.story-bars b { display: block; height: 100%; background: var(--red); border-radius: inherit }
+.story-bars em { text-align: right; font-style: normal; font-weight: 600 }
+.story-hardware summary {
+  display: flex;
+  min-height: 39px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  color: var(--secondary);
+}
+.story-hardware summary::-webkit-details-marker { display: none }
+.story-hardware[open] summary svg { transform: rotate(180deg) }
+.story-hardware summary:hover { color: var(--ink) }
+.story-hardware .story-specs { border-top: 0; padding-top: 0; margin-bottom: 10px }
+#story-detail, #story-toggle {
+  background: #ffffffc4;
+  border: 1px solid #ffffffce;
+  border-radius: 22px;
+  gap: 9px;
+  height: 38px;
+  padding-inline: 14px;
+  font-size: 13px;
+  font-weight: 550;
+}
+#story-detail { margin-top: 5px }
+#story-detail:hover, #story-toggle:hover { background: #fff }
+#story-detail svg, #story-toggle svg { width: 17px; height: 17px }
+#story-body :focus-visible { outline: 2px solid #3081cc; outline-offset: -2px }
+#story-toggle[aria-expanded=true] {
+  position: absolute;
+  top: 1px; right: 0;
+  width: 29px; height: 29px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: #646e79;
+}
+#story-toggle[aria-expanded=true]:hover { background: #ffffffad }
+#story-toggle[aria-expanded=true] > :not(:last-child),
+#story-toggle[aria-expanded=false] svg:last-child { display: none }
+
+@media (min-width: 880px) and (min-height: 541px) {
+  body:has(#story-body:not([hidden])) #waves {
+    mask-image: linear-gradient(to right, black 56%, #0001 73%);
+  }
+}
+@media (max-width: 879px), (max-height: 540px) {
+  #phone-story { top: 16%; translate: none; z-index: 2 }
+  #story-toggle { height: 34px; padding-inline: 11px; gap: 5px; font-size: 12px }
+  #phone-story:has(article:not([hidden])) {
+    background: #f8fafcf5;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 45px #17213224;
+    border: 1px solid white;
+    border-radius: 19px;
+    padding: 16px 18px;
+  }
+  #story-toggle[aria-expanded=true] { top: 16px; right: 12px }
+  #story-body { width: min(284px, calc(100vw - 2 * var(--margin) - 40px)); max-height: 62dvh }
+}
+@media (max-width: 740px), (max-height: 480px) {
+  #phone-story { top: calc(max(2.6vh, 16px, env(safe-area-inset-top)) + clamp(45px, 8vh, 64px) + 65px) }
+}
+@media (max-height: 540px) {
+  #phone-story { top: 112px }
+  #story-body { max-height: calc(100dvh - 156px) }
+}
+@media (max-height: 720px) {
+  #story-history { line-height: 1.66; margin-bottom: 12px; font-size: 13px }
+  #story-heading { margin-block: 9px 6px; font-size: 19px }
+  .story-specs { gap: 8px 6px; padding-block: 10px }
+  .story-review { padding-block: 10px 12px }
+  .story-bars { margin-top: 9px }
+  .story-hardware summary { min-height: 32px }
+}

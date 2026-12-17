@@ -1,0 +1,8 @@
+EKA2L1-WEB powered by zixing, copyright EKA2L1 contributors.
+Web build 3f842c4285dc. Distribution https://eka2l1.zixing.fun/
+Source and build instructions https://github.com/zixing131/EKA2L1-WEB
+Source consulted https://github.com/zixing131/EKA2L1-WEB/tree/5975d68f0163fd9959e57d30a0be14663c50f7ca/src/emu/web
+The upstream WebAssembly and data files are unmodified. js/boot.js adds
+a temporary disk option for this host (2026-12-17). See LICENSE
+(AGPL v3) and NOTICE.txt (font). frame.html is the collection's local
+host for the runtime. No Nokia firmware or programs included.

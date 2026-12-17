@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液晶面板 · 视角测试</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:3vh auto;padding:16px;max-width:890px;font:15px/1.6 system-ui,sans-serif;background:#eff1f4;color:#192431}
+nav,.controls,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+a{color:inherit;text-underline-offset:4px}select,button{font:inherit;color:inherit;background:white;border:1px solid #d8dde3;padding:7px 13px;border-radius:8px;max-width:100%;cursor:pointer}
+h1{font-size:clamp(22px,4vw,33px);letter-spacing:-.03em;margin:18px 0 5px}
+p{color:#516477;margin:7px 0 16px;font-size:14px}
+article{background:white;padding:18px;border-radius:16px}
+.bar{height:84px;display:flex;flex:1;border-radius:7px;overflow:hidden}
+.bar b{flex:1}
+#chart{display:grid;gap:10px}.row{background:transparent;padding:0;border:none;width:100%;font-size:14px;cursor:pointer}.row .bar{height:35px}.row strong{width:89px;text-align:left}.row output{width:58px;text-align:right;font-variant-numeric:tabular-nums}
+.row:hover{outline:2px solid #a4b4c5;outline-offset:3px}
+.controls{justify-content:start;margin-top:15px;gap:8px}input{min-width:72px;flex:1;accent-color:#192431}
+#frame{margin:0 0 18px}#deg{font-size:18px;font-weight:600;width:46px;text-align:right}
+small{color:#546474}h2{font-size:16px;margin:26px 0 10px}
+@media(max-width:500px){nav select{width:100%}article{padding:12px}.row{gap:6px}.row strong{width:64px;font-size:12px}.row output{width:46px;font-size:12px}}
+</style>
+<nav><a id="back">← 屏幕特写</a><select aria-label="选择主屏" id="phones"></select></nav>
+<h1>液晶面板视角测试</h1>
+<p>采用当前机型的显示着色器和像素数。把面板用正交相机投影到相同尺寸，单独检查颜色响应。此处不叠加透明外窗、环境反射和遮光框。</p>
+<article>
+<div id="frame"></div>
+<div class="controls"><select id="axis" aria-label="观察方向"><option value="x">俯视</option><option value="-x">仰视</option><option value="y">侧视</option></select>
+<input id="slider" type="range" min="0" max="86" value="0" aria-label="偏离正面的角度"><output id="deg">0°</output></div>
+<p id="info"></p>
+<h2>不同角度的色块与明暗差</h2>
+<div id="chart"></div>
+<p>从左到右为黑、深灰、浅灰、白、红、绿、蓝。右侧数值为白块减黑块的亮度差，相对正视值取百分比。负值代表亮暗反转。单色屏按自身着色器转换色块。</p>
+<small>读数来自 WebGL 渲染，未使用实机色度计。点击任一行可切换到对应角度。</small>
+</article>
+<script type="module">
+import * as T from 'three'
+import {collection} from '../src/collection.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+const q=id=>document.getElementById(id),menu=q('phones'),a=q('axis'),slider=q('slider')
+for(const s of collection)menu.add(new Option(s.brand+' '+s.model,s.id))
+const s=collection.find(i=>i.id===new URLSearchParams(location.search).get('id'))||collection[0]
+menu.value=s.id
+menu.onchange=()=>location.search='?id='+menu.value
+q('back').href='../?phone='+s.id+'#lcd'
+const lcd=makeLCD(s),phone=s.createPhone(lcd.map)
+phone.paint(s.finishes[0]);phone.slide(s.views.lcd.open??s.states[0].value);phone.tick?.(1)
+const screens=[]
+phone.root.traverse(o=>{if(o.material?.uniforms?.pixels)screens.push(o)})
+const screen=screens.find(o=>o.material.uniforms.pixels.value===lcd.map)
+if(!screen)throw Error('Cannot locate active panel '+s.id)
+const material=screen.material,src=lcd.map.image,ctx=src.getContext('2d')
+const colors=['#000000','#414141','#999999','#ffffff','#ff2020','#20ff20','#2020ff']
+ctx.save()
+ctx.setTransform(0,src.height, -src.width,0,src.width,0)
+colors.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i/7,0,1/7+.002,1)})
+ctx.restore();lcd.map.needsUpdate=true
+const renderer=new T.WebGLRenderer({antialias:false,alpha:true})
+renderer.debug.onShaderError=(gl,program,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))}
+const scene=new T.Scene(),panel=new T.Mesh(new T.PlaneGeometry(2,2),material)
+scene.add(panel)
+const camera=new T.OrthographicCamera(-1,1,1,-1,1,1500)
+camera.position.z=1000
+const [w,h]=s.pixels
+renderer.setSize(w,h,false)
+const gl=renderer.getContext()
+const linear=v=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4
+const luma=rgb=>rgb.map(linear).reduce((a,b,i)=>a+b*[.2126,.7152,.0722][i],0)
+function sample(axis,angle){
+  const r=T.MathUtils.degToRad(angle),x=axis.endsWith('x')?r*(axis==='x'?1:-1):0,y=axis==='y'?r:0
+  panel.rotation.set(x,y,0)
+  camera.right=Math.cos(y);camera.left=-camera.right
+  camera.top=Math.cos(x);camera.bottom=-camera.top
+  camera.updateProjectionMatrix()
+  renderer.render(scene,camera)
+  const row=new Uint8Array(w*4)
+  gl.readPixels(0,Math.floor(h/2),w,1,gl.RGBA,gl.UNSIGNED_BYTE,row)
+  const samples=colors.map((_,i)=>{
+    const x=Math.floor(w*(i+.5)/7),sum=[0,0,0]
+    for(let j=x-1;j<=x+1;j++)for(let c=0;c<3;c++)sum[c]+=row[j*4+c]
+    return sum.map(v=>Math.round(v/3))
+  })
+  return {samples,diff:luma(samples[3])-luma(samples[0])}
+}
+function bar({samples}){
+  const row=document.createElement('div')
+  row.className='bar'
+  for(const rgb of samples){
+    const b=document.createElement('b')
+    b.style.background='rgb('+rgb.join(',')+')'
+    b.title=rgb.join(' / ')
+    row.append(b)
+  }
+  return row
+}
+const presets=[['x',0,'正视'],['x',56,'俯视'],['-x',51,'仰视'],['y',60,'侧视'],['x',80,'俯视'],['-x',80,'仰视'],['y',80,'侧视']]
+const baseline=sample('x',0).diff
+if(Math.abs(baseline)<.01)throw Error('Missing greyscale separation on '+s.id)
+const pct=v=>Math.round(100*v.diff/baseline)+'%'
+function render(){
+  const sampleAt=sample(a.value,+slider.value)
+  q('frame').replaceChildren(bar(sampleAt))
+  q('deg').textContent=slider.value+'°'
+  q('info').textContent=s.brand+' '+s.model+'　'+w+' × '+h+'　明暗差 '+pct(sampleAt)
+}
+a.onchange=slider.oninput=render
+for(const [axis,angle,label] of presets){
+  const row=document.createElement('button'),title=document.createElement('strong'),value=document.createElement('output')
+  const result=sample(axis,angle)
+  row.className='row';title.textContent=label+' '+angle+'°';value.textContent=pct(result)
+  row.onclick=()=>{a.value=axis;slider.value=angle;render()}
+  row.append(title,bar(result),value)
+  q('chart').append(row)
+}
+render()
+document.body.dataset.ready='yes'
+addEventListener('pagehide',e=>{if(!e.persisted){panel.geometry.dispose();disposePhone(phone,lcd);renderer.dispose()}})
+</script></html>

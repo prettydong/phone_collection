@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>活动件间隙测量</title><link rel="icon" href="data:,">
+<pre></pre><script type="module">
+import {inspectA} from './probe-a.js'
+import {collection} from '../src/collection.js'
+import {makeLCD} from '../src/lcd.js'
+import {disposePhone} from '../src/dispose.js'
+
+const metrics={}
+for(const spec of collection){
+  if(!['5300','5700','aura','7280','ngage'].includes(spec.id))continue
+  const lcd=makeLCD(spec), phone=spec.createPhone(lcd.map)
+  phone.paint(spec.finishes[0])
+  metrics[spec.id]=inspectA(spec,phone)
+  disposePhone(phone,lcd)
+}
+document.querySelector('pre').textContent=JSON.stringify(metrics,null,2)
+if(metrics['7280'].cameraToSlidingLip<=0 || metrics.ngage.cardToSlotSide<=0 || metrics.ngage.cardToSlotFace<=0 || metrics.aura.crossed || !(metrics.aura.retainingClearance>0 && metrics.aura.coverAboveKeys>0 &&
+   metrics.aura.hubToBore>0 && metrics.aura.screenToTrim>0 &&
+   Object.values(metrics['5300']).every(d=>d>0) && metrics['5700'].rimAboveGuide>0))throw Error('Interference on sampled parts')
+document.body.dataset.checked='ok'
+</script></html>

@@ -1,0 +1,380 @@
+:root {
+  --ink: #17191e;
+  --red: #e2192a;
+  --margin: clamp(24px, 3.6vw, 72px);
+  --dock-y: clamp(22px, 4.65vh, 64px);
+  font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #e5e8ec;
+}
+#backdrop, #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+#backdrop {
+  background: radial-gradient(ellipse 56% 65% at 52% 37%, #fafbfc 0%, #eceef1 59%, transparent 100%),
+              linear-gradient(155deg, #e8ebef 10%, #e0e3e8 58%, #edf0f2 98%);
+}
+#waves { width: 100%; height: 100%; stroke: #fff; fill: none; stroke-width: 1; opacity: .51 }
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#play.playing) #waves { animation: pulse 1.6s ease-in-out infinite alternate; transform-origin: center }
+  @keyframes pulse {
+    0% { transform: scale(1, .72) }
+    100% { transform: scale(1.08, 1.08); opacity: .76 }
+  }
+}
+#shadow {
+  position: absolute;
+  top: 86.5%;
+  left: 48.5%;
+  width: min(48vw, 49vh);
+  height: 5vh;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, #20233345, #3137461a 42%, transparent 69%);
+  filter: blur(6px);
+}
+#stage { display: block; cursor: grab; touch-action: none; outline: none }
+#stage:active { cursor: grabbing }
+#stage[data-hot]:not(:active) { cursor: pointer }
+header, footer {
+  position: fixed;
+  left: var(--margin);
+  right: var(--margin);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header { top: max(4.8vh, 24px, env(safe-area-inset-top)) }
+footer { bottom: max(var(--dock-y), env(safe-area-inset-bottom)); align-items: center }
+button {
+  color: inherit;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .2s, background .2s, scale .18s, box-shadow .2s;
+}
+button:active { scale: .93 }
+button:focus-visible { outline: 2px solid #3081cc; outline-offset: 3px }
+button svg {
+  display: block; width: 21px; height: 21px;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+button .fill { fill: currentColor; stroke: none }
+
+h1 { margin: 0; line-height: 1; font-size: clamp(25px, 2.18vw, 36px); color: #14161b }
+.product { display: flex; gap: .35em; align-items: center; letter-spacing: -.055em; font-weight: 600 }
+.brand { width: 4.05em; height: auto; fill: currentColor }
+.series {
+  display: block;
+  margin-top: .17em;
+  font: italic 700 .64em/1 Arial, sans-serif;
+  letter-spacing: -.055em;
+  color: var(--red);
+  transform: skewX(-2deg);
+}
+.utilities, .transport, .dock, .colors, #swatches { display: flex; align-items: center }
+.utilities { gap: 12px; align-self: flex-start }
+.circle {
+  width: 44px; height: 44px;
+  background: #ffffff66;
+  border: 1px solid #FFFFFFC9;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px #42465706;
+}
+.circle:hover, body:has(#tips:popover-open) #help { background: #fff }
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+  width: auto;
+  padding: 0 14px;
+  border-radius: 24px;
+  color: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.github-link:focus-visible { outline: 2px solid #3081cc; outline-offset: 3px }
+.gallery-toolbar .github-link { padding: 9px 0; text-decoration: underline; text-underline-offset: 3px }
+body[data-dim] .github-link { background: #f3f6f9 }
+@media (max-width: 1410px), (max-aspect-ratio: 5/3) {
+  .utilities .github-link { height: 38px }
+}
+@media (max-width: 960px) {
+  .utilities .github-link { display: none }
+}
+#tips {
+  position: fixed;
+  margin: 0;
+  inset: calc(max(4.8vh, 24px, env(safe-area-inset-top)) + 58px) var(--margin) auto auto;
+  padding: 22px 24px;
+  max-width: calc(100vw - 2 * var(--margin));
+  border: 1px solid #fff;
+  border-radius: 20px;
+  background: #fafbfced;
+  backdrop-filter: blur(24px);
+  color: var(--ink);
+  box-shadow: 0 12px 40px #22273819;
+}
+h2 { margin: 0 0 15px; font-size: 17px }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 18px; margin: 0; font-size: 13px }
+dd { margin: 0; color: #555960 }
+dt { font-weight: 600 }
+#fullscreen .contract, :fullscreen #fullscreen .expand, #play .pause, #play.playing .start { display: none }
+:fullscreen #fullscreen .contract, #play.playing .pause { display: block }
+
+.colors { min-width: 180px; gap: 18px; font-weight: 500; font-size: 14px }
+#swatches { gap: 7px }
+.swatch { width: 34px; height: 38px; position: relative }
+.swatch::before {
+  content: ""; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 16%, #ffffff29, transparent 58%, #08132220 95%), var(--color);
+  box-shadow: inset 0 1px 2px #0000001c, 0 1px 1px #ffffff8f;
+}
+.swatch::after {
+  position: absolute; content: ""; border-radius: 50%; width: 32px; height: 32px;
+  border: 1.6px solid transparent;
+  transition: border-color .24s;
+}
+.swatch[aria-pressed=true]::after { border-color: var(--color) }
+.swatch:hover { scale: 1.09 }
+.dock {
+  padding: 6px 9px;
+  border-radius: 36px;
+  background: #ffffffd1;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 8px 26px #2227380c, 0 2px 6px #22273807, inset 0 0 0 1px #fff;
+  pointer-events: auto;
+}
+.dock button {
+  border-radius: 26px;
+  height: 46px;
+  gap: 9px;
+  padding: 0 19px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.dock i { width: 1px; height: 18px; background: #181c2521; margin: 0 3px }
+.dock button:hover { background: #1f252d0d }
+.dock button[aria-pressed=true] { color: #d51428; background: #fbe9ec }
+#slide.closed .slider-arrow { transform-origin: 12px 10px; transform: rotate(180deg) }
+.transport { justify-content: flex-end; min-width: 180px; gap: 9px }
+.transport button { width: 38px; height: 42px }
+.transport button:hover { color: var(--red) }
+.transport svg { width: 20px; height: 20px }
+#play { color: #fff; background: var(--ink); border-radius: 50%; width: 49px; height: 49px }
+#play:hover, #play.playing { background: var(--red); box-shadow: 0 3px 14px #ca001429 }
+#play svg { width: 22px; height: 22px }
+@media (max-width: 940px) {
+  #finish-name { display: none }
+  .colors, .transport { min-width: 128px }
+  .dock button { padding: 0 13px }
+  .transport { gap: 3px }
+}
+@media (max-height: 710px) {
+  :root { --dock-y: 2.2vh }
+  .dock button { height: 40px }
+  .dock { padding: 4px 7px }
+  #play { height: 42px; width: 42px }
+}
+@media (max-width: 740px) {
+  :root { --margin: 19px }
+  .circle { width: 38px; height: 38px }
+  .utilities { gap: 8px }
+  .dock span { display: none }
+  .dock button { min-width: 42px; padding: 0 }
+  .colors, .transport { min-width: auto }
+  .swatch { width: 29px }
+  .swatch::before { width: 20px; height: 20px }
+  .swatch::after { width: 27px; height: 27px }
+}
+@media (max-width: 550px) {
+  :root { --dock-y: 2.6vh }
+  h1 { font-size: 22px }
+  .series { font-size: .71em }
+  .dock {
+    position: absolute;
+    bottom: calc(100% + 1.7vh);
+    left: 50%;
+    translate: -50%;
+    padding: 4px;
+  }
+  .dock span { display: inline; font-size: 12px; white-space: nowrap }
+  .dock button { gap: 6px; padding: 0 clamp(6px, 2.65vw, 13px); height: 41px }
+  .dock button svg { width: 18px }
+  .transport { gap: 5px }
+  #play { width: 41px; height: 41px }
+  #shadow { top: 80%; width: 70vw }
+}
+[hidden] { display: none !important }
+
+#inspect, #key-view, #lcd-view { width: auto; gap: 8px; padding: 0 16px; border-radius: 24px; font-size: 14px; font-weight: 500 }
+#inspect svg, #key-view svg, #lcd-view svg { width: 18px; height: 18px }
+#inspect[aria-pressed=true] svg path { d: path("M7.7 10.5h5.6m2.7 5.5 5 5") }
+#details span { display: inline; white-space: nowrap }
+#details button { padding-inline: 14px }
+@media (max-width: 850px) {
+  #details button { padding-inline: 9px }
+  #details svg { display: none }
+}
+@media (max-width: 550px) {
+  #inspect { padding: 0 11px; font-size: 12px; gap: 5px }
+  #inspect svg { width: 15px; height: 15px }
+  #details button { padding-inline: clamp(6px, 2.5vw, 16px) }
+}
+@media (max-width: 365px) {
+  .utilities { gap: 4px }
+  .circle { width: 34px; height: 34px }
+  #inspect svg { display: none }
+  h1 { font-size: 19px }
+}
+
+#key-details span { display: inline; white-space: nowrap }
+#key-light[aria-pressed=true] { color: #1b60be; background: #e7effd }
+#tips { max-height: calc(100dvh - 104px); overflow-y: auto }
+@media (max-width: 1060px), (max-aspect-ratio: 1/1) {
+  #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { padding: 0; width: 38px; height: 38px }
+  #lcd-view span, #key-view span, #inspect:not([aria-pressed=true]) span { display: none }
+  #key-details button { padding-inline: 10px }
+}
+@media (max-width: 440px) {
+  .utilities { gap: 5px }
+  .circle, #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { width: 34px; height: 34px }
+  #inspect:not([aria-pressed=true]) svg { display: block; width: 18px; height: 18px }
+}
+@media (max-width: 365px) {
+  .utilities { gap: 3px }
+  .circle, #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { width: 29px; height: 29px }
+  #key-details button { padding-inline: 6px }
+  .circle svg { width: 17px; height: 17px }
+}
+#lcd-angle { display: inline-block; width: 59px; text-align: center; font: 500 15px/1 ui-monospace, monospace }
+#lcd-details button { padding: 0 clamp(10px, 2vw, 20px); white-space: nowrap }
+@media (max-width: 550px) {
+  #lcd-angle { width: 45px; font-size: 13px }
+  #lcd-details button { font-size: 13px; padding-inline: clamp(6px, 2vw, 10px) }
+  #lcd-details { gap: 0 }
+}
+
+@media (max-aspect-ratio: 3/2), (max-width: 1100px) {
+  body:has(#key-details:not([hidden])) #stage {
+    mask-image: linear-gradient(to bottom, transparent max(76px, 10%), #000 max(114px, 14%));
+  }
+}
+
+/* Keep the controls readable when the phone extends beyond the canvas. */
+#stage[data-magnified] {
+  mask-image: linear-gradient(to bottom, transparent max(70px, 9%), #000 max(132px, 18%), #000 81%, transparent 96%);
+}
+@media (max-width: 550px) {
+  #stage[data-magnified] { mask-image: linear-gradient(to bottom, transparent 75px, #000 120px, #000 72%, transparent 88%) }
+}
+
+@media (max-aspect-ratio: 3/2), (max-width: 1100px) {
+  body:has(#lcd-details:not([hidden])) #stage:not([data-magnified]) {
+    mask-image: linear-gradient(transparent calc(max(24px, 4.8vh) + 44px), #000 calc(max(24px, 4.8vh) + 62px));
+  }
+}
+
+#other-brand:empty { display: none }
+
+#other-brand { font-weight: 750; letter-spacing: -.056em }
+body[data-long] h1 { font-size: clamp(21px, 1.94vw, 31px) }
+body[data-phone=v3] .series, body[data-long] .series { font-style: normal; letter-spacing: .025em }
+body[data-phone=n95] .series { font-style: normal; font-weight: 500 }
+.dock button[aria-pressed=true] { color: var(--red); background: color-mix(in srgb, var(--red) 9%, #fff) }
+#tips { max-width: min(390px, calc(100vw - 2 * var(--margin))); font-size: 14px }
+#tips dd { line-height: 1.45 }
+@media (max-width: 1210px), (max-aspect-ratio: 3/2) {
+  #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { padding: 0; width: 38px; height: 38px }
+  #lcd-view span, #key-view span, #inspect:not([aria-pressed=true]) span { display: none }
+}
+@media (max-width: 740px) {
+  header { top: max(2.6vh, 16px, env(safe-area-inset-top)) }
+  body[data-long] .product { gap: .23em; font-size: clamp(12px, 3.85vw, 22px) }
+  body[data-long] .series { margin-top: .36em; font-size: .55em }
+}
+@media (max-width: 440px) {
+  .circle, #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { width: 34px; height: 34px }
+  body[data-long] h1 { line-height: 1.2 }
+}
+@media (max-width: 365px) {
+  .circle, #lcd-view, #key-view, #inspect:not([aria-pressed=true]) { width: 29px; height: 29px }
+}
+
+/* Keep the surrounding tools legible over a dark battery cover. */
+body[data-detail] #stage:not([data-magnified]) {
+  mask-image: linear-gradient(transparent, #000 13%, #000 83%, transparent 99%);
+}
+body[data-detail] .colors, body[data-detail] .transport {
+  isolation: isolate;
+  position: relative;
+}
+body[data-detail] :is(.colors, .transport)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5px -9px;
+  border-radius: 28px;
+  background: #f6f8fbc4;
+  backdrop-filter: blur(10px);
+}
+body[data-detail] .colors, body[data-detail] .transport { min-width: auto }
+body[data-detail] .colors { padding-right: 6px }
+@media (max-width: 550px) {
+  body[data-detail] #stage:not([data-magnified]) {
+    mask-image: linear-gradient(transparent 60px, #000 105px, #000 73%, transparent 96%);
+  }
+}
+
+/* The dim studio is local to the keypad close-ups. */
+#key-details #dim-studio {padding:0;width:37px;min-width:34px;border-radius:50%}
+#dim-studio svg{width:19px;height:19px}
+#key-details #dim-studio[aria-pressed=true]{background:#202938;color:#ffe19e}
+body[data-dim] #backdrop{background:radial-gradient(ellipse at 50% 45%,#252e39,#11151e 84%)}
+body[data-dim] #waves{opacity:.038;animation:none}
+body[data-dim] h1,body[data-dim] #finish-name{color:#fbfbfd}
+body[data-dim] .series{color:#fcbe78}
+body[data-dim] .utilities button{background:#f3f6f9}
+body[data-dim] .swatch[aria-pressed=true]::after{border-color:#fff}
+body[data-dim] :is(.colors,.transport)::before{background:#2b3340ed;box-shadow:inset 0 0 0 1px #ffffff20}
+body[data-dim] #play:not(.playing){background:#e7ebef;color:#141921}
+body[data-dim] .transport button:not(#play){color:#fdfdfd}
+body[data-dim] #key-light[aria-pressed=true]{color:#864415;background:#ffe4b8}
+@media(max-width:840px) {
+  #key-details button:not(#dim-studio) svg {display:none}
+  #key-details button:not(#dim-studio){padding-inline:9px}
+}
+@media(max-width:365px){
+  #key-details button:not(#dim-studio){padding-inline:5px}
+  #key-details {gap:1px}
+}
+@media(min-width:551px) and (max-width:650px) {
+  #key-details #key-light {width:38px;min-width:38px;padding:0}
+  #key-details button#key-light svg {display:block}
+  #key-details #key-light span {display:none}
+  body:has(#key-details:not([hidden])) .transport {gap:1px}
+  body:has(#key-details:not([hidden])) .transport button:not(#play) {width:30px}
+  body:has(#key-details:not([hidden])) #swatches {gap:4px}
+}
+@media(max-width:365px) {
+  #key-details button span {font-size:11px}
+  #key-details #key-light {width:35px;min-width:35px;padding:0}
+  #key-details button#key-light svg {display:block}
+  #key-details #key-light span {display:none}
+}

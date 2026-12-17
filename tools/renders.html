@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>模型正视图</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0}
+  body{display:flex;flex-wrap:wrap}
+  canvas{display:block}
+  .lineup {
+    display: grid; grid-template-columns: repeat(5,1fr); width: 1680px;
+    box-sizing: border-box; padding: 35px 15px; row-gap: 4px;
+    background: radial-gradient(ellipse farthest-corner at 51% 42%, white, #eef1f4 62%, #e3e8ed);
+    font: 500 18px "Helvetica Neue", Arial, sans-serif; color: #191d24;
+  }
+  figure { margin: 0; width: 330px; height: 478px; display: flex; flex-direction: column; align-items: center; position: relative }
+  figure::before {
+    position: absolute; content: ""; top: 312px; width: 220px; height: 41px;
+    background: radial-gradient(ellipse, #4148534a, transparent 65%); filter: blur(5px)
+  }
+  figure canvas { width: 316px; height: 346px; object-fit: contain; z-index: 1 }
+  figcaption { margin-top: 14px; text-align: center }
+  strong { display: block; margin-top: 4px; font-size: 22px; letter-spacing: -.045em }
+  span { display: block; margin-top: 9px; font: 500 15px "PingFang SC", sans-serif; color: #5f6673 }
+</style>
+<body>
+<script type="module">
+  import * as T from 'three'
+  import { collection } from '../src/collection.js'
+  import { createScene } from '../src/studio.js'
+  import { disposePhone } from '../src/dispose.js'
+  import { makeLCD } from '../src/lcd.js'
+
+  // Capture the exact production mesh for the model picker, without
+  // shipping or initializing extra WebGL scenes on a user's device.
+  const {scene, renderer} = createScene()
+  const large = location.search === '?large'
+  if (large) document.body.className = 'lineup'
+  const w = large ? 592 : 182, h = large ? 648 : 264
+  renderer.setSize(w*2,h*2)
+  const camera = new T.PerspectiveCamera(18,w/h,20,1300)
+  for (const spec of collection) {
+    const lcd = makeLCD(spec)
+    const phone = spec.createPhone(lcd.map)
+    phone.paint(spec.finishes[0])
+    phone.slide(spec.states[0].value)
+    for(const m of phone.navLights) m.emissiveIntensity = spec.light ? .88 : 0
+    phone.glow?.(spec.light ?? 0)
+    for (const button of phone.buttons.values()) if (button.material) {
+      button.material.emissiveIntensity = spec.light ? .72 : 0
+    }
+    const root = phone.root
+    scene.add(root)
+    if (large) root.rotation.set(-.095,.303,-.083,'ZXY')
+    else root.rotation.set(-.06, .16, 0)
+    const bounds = new T.Box3()
+    root.updateMatrixWorld(true)
+    root.traverseVisible(o=>{
+      if (o.isMesh && o.material.visible) {
+        const a = o.geometry.attributes.position, v = new T.Vector3()
+        for(let i=0;i<a.count;i++) bounds.expandByPoint(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))
+      }
+    })
+    const size=bounds.getSize(new T.Vector3())
+    const center=bounds.getCenter(new T.Vector3())
+    root.position.copy(center).negate()
+    const height=Math.max(size.y, size.x*h/w)
+    camera.position.z = height * .533/Math.tan(camera.fov*Math.PI/360) + size.z*.214
+    if (large && spec.wide) root.position.y-=.423*(height-size.y)
+    renderer.render(scene,camera)
+    const picture = document.createElement('canvas')
+    picture.width=w
+    picture.height=h
+    picture.id=spec.id
+    picture.setAttribute('aria-label',spec.model)
+    picture.getContext('2d').drawImage(renderer.domElement,0,0,w,h)
+    if (large) {
+      const frame = document.createElement('figure')
+      const name = document.createElement('figcaption')
+      const model = document.createElement('strong')
+      const extended = ['5300','5700','8800','w800i','w550i','kg90','k800i','a1200','aura']
+      model.textContent = spec.id === 'v3' ? 'RAZR V3' : spec.model + (extended.includes(spec.id) ? ' ' + spec.series : '')
+      const note = document.createElement('span')
+      note.textContent = spec.caption
+      name.append(spec.brand,model,note)
+      frame.append(picture,name)
+      document.body.append(frame)
+    } else document.body.append(picture)
+    disposePhone(phone,lcd)
+  }
+  renderer.dispose()
+</script>
+</body>
+</html>

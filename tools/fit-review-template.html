@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>材质与装配 · 三轮复核</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf0f3;color:#171c25;font:15px/1.6 "Helvetica Neue",Arial,"PingFang SC",sans-serif}main{max-width:1500px;margin:auto;padding:clamp(14px,3vw,42px)}
+header,nav,.line,.pick,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #cfd6de}
+strong{font-size:18px;letter-spacing:-.02em}button,select,.live{font:inherit;border:0;border-radius:24px;background:white;color:inherit;padding:8px 16px;cursor:pointer}
+select{max-width:260px}button:hover,select:hover{box-shadow:0 3px 12px #1112}a{color:inherit;text-underline-offset:3px}.live,button[aria-pressed=true]{color:white;background:#202832;text-decoration:none}
+h1{font-size:clamp(20px,2.3vw,32px);line-height:1.2;letter-spacing:-.035em;margin:0}.line{margin:20px 0;justify-content:space-between}
+nav{gap:4px}nav button{font-size:14px;padding:7px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,26%);gap:20px;align-items:start}
+#image{display:block;background:white;border-radius:15px;overflow:hidden;cursor:zoom-in}img{width:100%;height:auto;display:block}
+aside{background:#fff;border-radius:15px;padding:20px}h2{font-size:15px;margin:0 0 6px}p{margin:0 0 15px}
+.mute,footer{color:#5c6575;font-size:13px}aside a{display:inline-block;margin:3px 6px 4px 0}hr{border:none;border-top:1px solid #e4e7eb;margin:14px 0}
+footer{margin-top:18px}dialog{border:none;max-width:98vw;border-radius:10px;padding:0;cursor:zoom-out;overflow:auto}dialog img{min-width:1050px}dialog::backdrop{background:#0b111bba}
+@media(max-width:860px){.grid{grid-template-columns:1fr;gap:13px}aside{padding:16px}select{min-width:0;flex:1}.pick{width:100%}button,select,.live{font-size:13px;padding:7px 12px}.line{margin:14px 0}.pick,nav{gap:5px}nav{width:100%}nav button{flex:1;font-size:13px;white-space:nowrap;padding:7px 4px}}
+</style>
+<main>
+<header><strong>经典手机　/　材质与装配</strong>
+<div class="pick"><button id="prev" aria-label="上一台">←</button><select id="models" aria-label="机型"></select><button id="next" aria-label="下一台">→</button><a class="live" id="live">看 3D ↗</a></div></header>
+<div class="line"><h1></h1><nav aria-label="查看不同阶段"><button>一轮送审</button><button>二轮送审</button><button>三轮送审</button><button>第三轮后</button></nav></div>
+<div class="grid">
+<a id="image" aria-label="放大检查图"><img width="1248" height="912" alt=""></a>
+<aside>
+<h2>观察重点</h2><p id="note"></p>
+<div class="mute">左上是真机实拍或产品图，其他五格来自同一版 Three.js 模型。点击图片可放大。</div>
+<hr><h2>三轮检查</h2>
+<p id="stage"></p>
+<p class="mute">按左右键换机，按 1 至 4 切换阶段。首轮和第三轮后使用相同的角度，方便来回对照。</p>
+<a id="again">继续查看后续复核 ↗</a><br><a id="history">查看正面对照 ↗</a><hr>
+<h2>Neon 看图意见</h2>
+<div class="mute">每轮分四组检查全部 20 款。原始意见含待核实的推断。尺寸与材质按照片估算，局部检查无法证明整机公差。</div>
+<a href="round-1.txt" target="_blank">第一轮</a><a href="round-2.txt" target="_blank">第二轮</a><a href="round-3.txt" target="_blank">第三轮</a>
+</aside>
+</div>
+<footer><div><a id="source" target="_blank" rel="noopener"></a>　<a id="license" target="_blank" rel="noopener"></a></div><span>agy · Gemini 4 Neon (High)　/　20 款 · 80 组取景</span></footer>
+</main>
+<dialog aria-label="放大检查图"><img alt=""></dialog>
+<script>
+const data=/* handsets */
+const q=id=>document.getElementById(id),picker=q('models'),modal=document.querySelector('dialog'),tabs=Array.from(document.querySelectorAll('nav button'))
+const desc=['首轮送审图。检查外壳、金属镀层、橡胶、键盘和透明窗的反射差异。','第一轮修改后，换到另一侧观察合盖、铰链和运动行程。','第二轮修改后，检查较低角度的装配、部件边缘与孔位。','完成三轮修改后重新渲染。选「一轮送审」可以回看修改前的同角度画面。']
+let step=3,pos=1
+data.forEach((d,i)=>picker.add(new Option(String(i+1).padStart(2,'0')+'　'+d.name,d.id)))
+function render(){
+ const match=data.findIndex(d=>d.id===location.hash.slice(1))
+ pos=match<0?1:match
+ const d=data[pos]
+ picker.value=d.id
+ document.querySelector('h1').textContent=d.name
+ document.title=d.name+' · 材质与装配'
+ const img=q('image').firstChild
+ q('image').href=img.src='frames/p'+(step+1)+'-'+d.id+'.jpg'
+ img.alt=d.name+' '+tabs[step].textContent
+ q('note').textContent=d.note
+ q('stage').textContent=desc[step]
+ q('live').href=(location.protocol==='file:'?'../../dist/index.html':'../../')+'?phone='+d.id
+ q('again').href='recheck.html#'+d.id
+ q('history').href='../visual-review.html#'+d.id
+ q('source').textContent=d.author
+ q('source').href=d.page
+ q('license').textContent=d.license||''
+ q('license').href=d.licenseUrl||d.page
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)))
+}
+tabs.forEach((b,i)=>b.onclick=()=>{step=i;render()})
+picker.onchange=()=>location.hash=picker.value
+function go(n){location.hash=data[(pos+n+data.length)%data.length].id}
+q('prev').onclick=()=>go(-1)
+q('next').onclick=()=>go(1)
+q('image').onclick=e=>{e.preventDefault();modal.firstChild.src=q('image').href;modal.showModal()}
+modal.onclick=()=>modal.close()
+window.onhashchange=render
+window.onkeydown=e=>{
+ if(e.target===picker||modal.open||e.metaKey||e.altKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft')go(-1)
+ if(e.key==='ArrowRight')go(1)
+ if(/^[1234]$/.test(e.key))tabs[Number(e.key)-1].click()
+}
+render()
+</script></html>

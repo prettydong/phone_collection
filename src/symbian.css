@@ -1,0 +1,54 @@
+.symbian-runtime {
+  position: fixed; inset: 0 auto auto 0; width: 240px; height: 320px;
+  opacity: 0; border: 0; pointer-events: none; z-index: -1;
+}
+#symbian {
+  width: auto; padding: 0 16px; border-radius: 24px; gap: 7px;
+  height: 44px; font-size: 14px; font-weight: 600; letter-spacing: -.02em;
+}
+#symbian i { width: 7px; height: 7px; background: #87909a; border-radius: 50% }
+body:has(#symbian-setup[open]) #symbian, body[data-emulating] #symbian { background: #212732; color: white }
+body[data-emulating] #symbian i { background: #63e6ac }
+#symbian-options { display: block; margin-top: 5px; color: #275587; text-decoration: underline; text-underline-offset: 3px }
+#symbian-setup {
+  margin: auto;
+  width: min(340px, calc(100vw - 28px)); max-height: calc(100dvh - 36px);
+  overflow: auto; overscroll-behavior: contain; padding: 18px 20px;
+  background: #f9fafbf5; backdrop-filter: blur(22px); border-radius: 22px;
+  border: 1px solid white; box-shadow: 0 12px 46px #1927411a; font-size: 13px;
+  line-height: 1.5; color: #1c2530; scrollbar-width: thin;
+}
+#symbian-setup::backdrop { background: #20273655; backdrop-filter: blur(6px) }
+#symbian[aria-busy=true] i { background: #e1a033 }
+.emu-head { display: flex; justify-content: space-between; align-items: center }
+.emu-head h2 { margin: 0; font-size: 21px; letter-spacing: -.04em }
+#symbian-setup button, #symbian-setup select, #symbian-setup input {
+  display: flex; width: 100%; margin-top: 8px; min-height: 38px; align-items: center;
+  background: #e8ecf1; border-radius: 11px; font: inherit; color: inherit;
+  border: 0; font-weight: 550; touch-action: manipulation;
+}
+#symbian-setup button:hover { background: #dce2ea }
+#symbian-setup select, #symbian-setup input { padding: 8px; font-weight: 400; margin-top: 4px }
+#symbian-setup label, #symbian-setup details { display: block; margin: 12px 0; font-weight: 550 }
+#symbian-setup summary { cursor: pointer }
+#symbian-setup small, #emu-model { display: block; font-size: 12px; color: #586473; margin-top: 9px }
+#symbian-setup a { color: inherit; text-underline-offset: 3px }
+#symbian-setup .emu-source { font-size: 11px; margin-top: 14px }
+#emu-status { color: #275587; overflow-wrap: anywhere }
+#emu-status[data-error] { color: #a42236 }
+#symbian-setup button.primary { color: white; background: #212732 }
+#symbian-setup .primary:hover { background: #384558 }
+#symbian-setup #emu-close { width: 30px; min-height: 30px; border-radius: 50%; margin: 0 }
+#emu-close svg { width: 16px }
+#symbian-setup button:disabled { opacity: .55; cursor: default }
+@media (max-width:1410px), (max-aspect-ratio:5/3) {
+  #symbian { height: 38px; font-size: 13px; padding: 0 12px }
+}
+@media (max-width:740px), (max-height:480px) {
+  #symbian { position: fixed; right: var(--margin); top: calc(max(2.6vh, 16px, env(safe-area-inset-top)) + 56px); height: 34px; font-size: 12px; padding: 0 10px }
+  #collection { right: calc(var(--margin) + 90px) }
+  body[data-detail] #symbian { top: calc(max(2.6vh, 16px, env(safe-area-inset-top)) + 44px) }
+}
+@media (max-height:480px) {
+  #symbian { top: calc(max(2.6vh, 16px) + 44px) }
+}

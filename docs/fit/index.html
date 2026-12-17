@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>材质与装配 · 三轮复核</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf0f3;color:#171c25;font:15px/1.6 "Helvetica Neue",Arial,"PingFang SC",sans-serif}main{max-width:1500px;margin:auto;padding:clamp(14px,3vw,42px)}
+header,nav,.line,.pick,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #cfd6de}
+strong{font-size:18px;letter-spacing:-.02em}button,select,.live{font:inherit;border:0;border-radius:24px;background:white;color:inherit;padding:8px 16px;cursor:pointer}
+select{max-width:260px}button:hover,select:hover{box-shadow:0 3px 12px #1112}a{color:inherit;text-underline-offset:3px}.live,button[aria-pressed=true]{color:white;background:#202832;text-decoration:none}
+h1{font-size:clamp(20px,2.3vw,32px);line-height:1.2;letter-spacing:-.035em;margin:0}.line{margin:20px 0;justify-content:space-between}
+nav{gap:4px}nav button{font-size:14px;padding:7px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,26%);gap:20px;align-items:start}
+#image{display:block;background:white;border-radius:15px;overflow:hidden;cursor:zoom-in}img{width:100%;height:auto;display:block}
+aside{background:#fff;border-radius:15px;padding:20px}h2{font-size:15px;margin:0 0 6px}p{margin:0 0 15px}
+.mute,footer{color:#5c6575;font-size:13px}aside a{display:inline-block;margin:3px 6px 4px 0}hr{border:none;border-top:1px solid #e4e7eb;margin:14px 0}
+footer{margin-top:18px}dialog{border:none;max-width:98vw;border-radius:10px;padding:0;cursor:zoom-out;overflow:auto}dialog img{min-width:1050px}dialog::backdrop{background:#0b111bba}
+@media(max-width:860px){.grid{grid-template-columns:1fr;gap:13px}aside{padding:16px}select{min-width:0;flex:1}.pick{width:100%}button,select,.live{font-size:13px;padding:7px 12px}.line{margin:14px 0}.pick,nav{gap:5px}nav{width:100%}nav button{flex:1;font-size:13px;white-space:nowrap;padding:7px 4px}}
+</style>
+<main>
+<header><strong>经典手机　/　材质与装配</strong>
+<div class="pick"><button id="prev" aria-label="上一台">←</button><select id="models" aria-label="机型"></select><button id="next" aria-label="下一台">→</button><a class="live" id="live">看 3D ↗</a></div></header>
+<div class="line"><h1></h1><nav aria-label="查看不同阶段"><button>一轮送审</button><button>二轮送审</button><button>三轮送审</button><button>第三轮后</button></nav></div>
+<div class="grid">
+<a id="image" aria-label="放大检查图"><img width="1248" height="912" alt=""></a>
+<aside>
+<h2>观察重点</h2><p id="note"></p>
+<div class="mute">左上是真机实拍或产品图，其他五格来自同一版 Three.js 模型。点击图片可放大。</div>
+<hr><h2>三轮检查</h2>
+<p id="stage"></p>
+<p class="mute">按左右键换机，按 1 至 4 切换阶段。首轮和第三轮后使用相同的角度，方便来回对照。</p>
+<a id="again">继续查看后续复核 ↗</a><br><a id="history">查看正面对照 ↗</a><hr>
+<h2>Neon 看图意见</h2>
+<div class="mute">每轮分四组检查全部 20 款。原始意见含待核实的推断。尺寸与材质按照片估算，局部检查无法证明整机公差。</div>
+<a href="round-1.txt" target="_blank">第一轮</a><a href="round-2.txt" target="_blank">第二轮</a><a href="round-3.txt" target="_blank">第三轮</a>
+</aside>
+</div>
+<footer><div><a id="source" target="_blank" rel="noopener"></a>　<a id="license" target="_blank" rel="noopener"></a></div><span>agy · Gemini 4 Neon (High)　/　20 款 · 80 组取景</span></footer>
+</main>
+<dialog aria-label="放大检查图"><img alt=""></dialog>
+<script>
+const data=[{"id":"5300","name":"Nokia 5300 XpressMusic","note":"对比红色胶条和亮白壳的反光，再看滑盖掠过数字键时的间隙。键帽倒角已重新成形。","author":"S. Ekström","page":"https://commons.wikimedia.org/wiki/File:Nokia_5300_1.jpg","license":"Public domain","licenseUrl":""},{"id":"aura","name":"Motorola AURA R1","note":"看齿轮窗的深度、旋盖中轴和拉丝圆键。重算齿形后，半圈 361 个采样位置都未发现两组齿廓相交。","author":"bl4h","page":"https://commons.wikimedia.org/wiki/File:Bl4h-jengle2-2009_01_19_IMG_0204_(3210698686).jpg","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0"},{"id":"7610","name":"Nokia 7610","note":"看屏盖与外框的高度。三层外壳开孔，盖板下沉，印字跟随叶片键帽起伏。","author":"Калий","page":"https://commons.wikimedia.org/wiki/File:Nokia_7610_02.jpg","license":"CC BY 2.5","licenseUrl":"https://creativecommons.org/licenses/by/2.5"},{"id":"v3","name":"Motorola RAZR V3","note":"对比金属箔键盘和银色外壳。转轴附近保留活动缝，Mini-USB 外框向机身内收。","author":"Raimond Spekking","page":"https://commons.wikimedia.org/wiki/File:Motorola_RAZR_V3-4900.jpg","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0"},{"id":"8800","name":"Nokia 8800 Arte","note":"看黑钢和镀铬的明暗变化。导向座与限位块让出托板行程，底部银带平滑绕过插口。","author":"Nokia · Ceneo","page":"https://www.ceneo.pl/1367366"},{"id":"w800i","name":"Sony Ericsson W800i","note":"看镀层功能键、橙框和后壳闪光灯。镜头遮片沿斜向让开通光孔，灯框随壳体收边。","author":"Beamish4","page":"https://commons.wikimedia.org/wiki/File:Sony_Ericsson_W800i_-_Front.jpg","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0"},{"id":"n95","name":"Nokia N95","note":"注意扬声器的嵌入网孔、底端孔壁和导轨。压低导轨底座后，滑板内面与轨顶留有间隙。","author":"Mustaraamattu","page":"https://commons.wikimedia.org/wiki/File:Nokia_N95_RM-15.jpg","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0"},{"id":"bold","name":"BlackBerry Bold 9000","note":"检查镀铬中框、乳白轨迹球和后盖皮纹。侧键的高光沿弧面移动。","author":"Wojciech30","page":"https://commons.wikimedia.org/wiki/File:Blackberry_bold_9000.jpg","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0"},{"id":"w550i","name":"Sony Ericsson W550i","note":"看黑铬导航环、银色键盘托板与合盖间隙。检查 FastPort 盖片的短轴。","author":"Beamish4","page":"https://commons.wikimedia.org/wiki/File:Sony_Ericsson_W550i_-_Front_(Open).jpg","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0"},{"id":"7280","name":"Nokia 7280","note":"看底端白线和挂绳桥。饰线改为在漆面内转弯，背面相机滑槽补了深色挡边。","author":"Pål Berge","page":"https://commons.wikimedia.org/wiki/File:Nokia_7280.jpg","license":"CC BY 2.0","licenseUrl":"https://creativecommons.org/licenses/by/2.0"},{"id":"kg90","name":"LG KG90 Chocolate","note":"看 OK 键银框的高度、黑色透明窗和滑盖背面的自拍镜。校正键盘托板的高度。","author":"LG 中国","page":"https://www.lg.com/cn/mobile-phones/lg-KG90-Black-gsm-phone"},{"id":"903sh","name":"Sharp 903SH","note":"双轴增加轴肩，旋屏接缝仍可活动。看红色弧面键帽的印字与凹入的闪光灯座。","author":"Vodafone · Mobile-review","page":"https://www.softbank.jp/-/media/sb/sjp/en/corp/set/data/group/sbm/news/press/vodafone/pdf/050728e.pdf#page=6"},{"id":"5700","name":"Nokia 5700 XpressMusic","note":"看扭转接缝和银色摇杆。镜头和闪光灯的透明罩分别落在外围托圈上。","author":"阿貴","page":"https://commons.wikimedia.org/wiki/File:Nokia_5700_XpressMusic.jpg","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/"},{"id":"ngage","name":"Nokia N-Gage QD","note":"外圈与卡盖增加了随壳体移动的细纹。打开 MMC 卡槽，可看到胶盖背后的密封凸台。","author":"Evan-Amos","page":"https://commons.wikimedia.org/wiki/File:Nokia-NGage-QD.jpg","license":"Public domain","licenseUrl":""},{"id":"iphone","name":"Apple iPhone · 2007","note":"看侧边一体式音量摇杆和铝壳喷砂。保留底部黑色天线盖及两侧转角。","author":"Carl Berkeley","page":"https://commons.wikimedia.org/wiki/File:IPhone_First_Generation_8GB_(3677961514).jpg","license":"CC BY-SA 2.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/2.0"},{"id":"t610","name":"Sony Ericsson T610","note":"黑色亮面与拉丝铝壳分开处理，降低功能键区台阶，核对插口开孔。","author":"Episteme","page":"https://commons.wikimedia.org/wiki/File:SonyEricsson_T610_AluminumHaze_front.jpg","license":"Public domain","licenseUrl":""},{"id":"v70","name":"Motorola V70","note":"查看表圈与旋盖内侧的间距。按键置入有倒角的开孔，留出转盘座和盖片的旋转空间。","author":"Kamil TeleZnawca","page":"https://commons.wikimedia.org/wiki/File:MotoV70.png","license":"CC BY 3.0","licenseUrl":"https://creativecommons.org/licenses/by/3.0"},{"id":"3310","name":"Nokia 3310","note":"检查蓝色壳纹和键帽文字。拆盖时先抬起后盖，再分离电池。前两轮图下方中格是拆开状态，旧图的通用收起标注有误。","author":"Beamish4","page":"https://commons.wikimedia.org/wiki/File:Nokia_3310_-_Front.jpg","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0"},{"id":"k800i","name":"Sony Ericsson K800i","note":"检查枪灰色导航条、前面板与镜头滑盖。减薄滑盖，补全导轨回钩。","author":"Beamish4","page":"https://commons.wikimedia.org/wiki/File:Sony_Ericsson_K800i_(Velvet_Black)_-_Front.jpg","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0"},{"id":"a1200","name":"Motorola A1200 明","note":"烟色盖片去除了多余的内层高光。合盖时靠橡胶止垫限位，保留摇杆上方的净空。","author":"Darryl Braaten","page":"https://commons.wikimedia.org/wiki/File:Motorola_A1200_(196650698).jpg","license":"CC BY-SA 2.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/2.0"}]
+const q=id=>document.getElementById(id),picker=q('models'),modal=document.querySelector('dialog'),tabs=Array.from(document.querySelectorAll('nav button'))
+const desc=['首轮送审图。检查外壳、金属镀层、橡胶、键盘和透明窗的反射差异。','第一轮修改后，换到另一侧观察合盖、铰链和运动行程。','第二轮修改后，检查较低角度的装配、部件边缘与孔位。','完成三轮修改后重新渲染。选「一轮送审」可以回看修改前的同角度画面。']
+let step=3,pos=1
+data.forEach((d,i)=>picker.add(new Option(String(i+1).padStart(2,'0')+'　'+d.name,d.id)))
+function render(){
+ const match=data.findIndex(d=>d.id===location.hash.slice(1))
+ pos=match<0?1:match
+ const d=data[pos]
+ picker.value=d.id
+ document.querySelector('h1').textContent=d.name
+ document.title=d.name+' · 材质与装配'
+ const img=q('image').firstChild
+ q('image').href=img.src='frames/p'+(step+1)+'-'+d.id+'.jpg'
+ img.alt=d.name+' '+tabs[step].textContent
+ q('note').textContent=d.note
+ q('stage').textContent=desc[step]
+ q('live').href=(location.protocol==='file:'?'../../dist/index.html':'../../')+'?phone='+d.id
+ q('again').href='recheck.html#'+d.id
+ q('history').href='../visual-review.html#'+d.id
+ q('source').textContent=d.author
+ q('source').href=d.page
+ q('license').textContent=d.license||''
+ q('license').href=d.licenseUrl||d.page
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)))
+}
+tabs.forEach((b,i)=>b.onclick=()=>{step=i;render()})
+picker.onchange=()=>location.hash=picker.value
+function go(n){location.hash=data[(pos+n+data.length)%data.length].id}
+q('prev').onclick=()=>go(-1)
+q('next').onclick=()=>go(1)
+q('image').onclick=e=>{e.preventDefault();modal.firstChild.src=q('image').href;modal.showModal()}
+modal.onclick=()=>modal.close()
+window.onhashchange=render
+window.onkeydown=e=>{
+ if(e.target===picker||modal.open||e.metaKey||e.altKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft')go(-1)
+ if(e.key==='ArrowRight')go(1)
+ if(/^[1234]$/.test(e.key))tabs[Number(e.key)-1].click()
+}
+render()
+</script></html>
